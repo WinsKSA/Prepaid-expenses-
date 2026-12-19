@@ -44,6 +44,32 @@ t('calcRenewal 12m with 2 company dependents = 19950', () => {
   near(c2.companyPrepaid, 10350); near(c2.employeeRecoverable, 9600); near(c2.total, 19950);
 });
 
+t('renewal paid in two payments: own dates, own SADAD, balanced books', () => {
+  const e = { empNo: 'P1', nameEn: 'P', iqamaExpiry: '2026-12-18', dependents: 1, depPayer: 'Employee', status: 'Active' };
+  const r0 = { id: 'REN-0500', empNo: 'P1', months: 3, requestDate: '2026-12-19', oldExpiry: '2026-12-18', hrDate: '2026-12-19', financeDate: '2026-12-19', sadadNo: '999', sadadDate: '2026-12-19' };
+  const calc = (r, d) => E.calcRenewal(r, e, S, [r], d);
+  const st = r => ({ employees: [e], renewals: [r], visas: [], contracts: [] });
+  const c0 = calc(r0, '2026-12-19'), p0 = E.renewalParts(r0, c0);
+  assert.deepStrictEqual(p0.map(p => p.key), ['wp', 'iqama']);
+  near(p0[0].amount, c0.levy + c0.wpFee); near(p0[0].amount + p0[1].amount, c0.total);
+  const r1 = E.setRenewalPart(r0, 'wp', { sadadNo: '111', paymentDate: '2026-12-20', paymentRef: 'A' }, c0);
+  assert.strictEqual(r0.payments, undefined, 'input not mutated');
+  assert.strictEqual(r1.paymentDate, ''); assert.strictEqual(r1.sadadUnassigned, '999', 'old bill number kept');
+  assert.strictEqual(E.renewalStatus(r1), 'Awaiting Payment');
+  const j1 = E.monthlyJournal(st(r1), S, '2026-12-01', '2026-12-31'), bank = j => (j.entries || j).reduce((a, x) => a + x.lines.filter(l => l.accountKey === 'bank').reduce((b, l) => b + l.credit, 0), 0);
+  near(bank(j1), p0[0].amount, 'only the paid part is booked');
+  near(E.prepaidItems(st(r1), S, '2026-12-31').reduce((a, i) => a + i.amount, 0), p0[0].amount);
+  const r2 = E.setRenewalPart(r1, 'iqama', { sadadNo: '999', paymentDate: '2027-01-05', paymentRef: 'B' }, calc(r1, '2027-01-05'));
+  assert.strictEqual(r2.paymentDate, '2027-01-05'); assert.strictEqual(r2.sadadUnassigned, ''); assert.strictEqual(E.renewalStatus(r2), 'Paid');
+  const c2 = calc(r2, '2027-02-01'); assert.strictEqual(c2.lateFine, S.lateFine1, 'late fine follows the Iqama payment date');
+  near(bank(E.monthlyJournal(st(r2), S, '2026-12-01', '2027-01-31')) + bank(E.monthlyJournal(st(r2), S, '2027-01-01', '2027-01-31')), c2.total);
+  near(E.prepaidItems(st(r2), S, '2027-01-31').reduce((a, i) => a + i.amount, 0), c2.companyPrepaid);
+  E.prepaidItems(st(r2), S, '2027-01-31').forEach(i => near(Object.values(i.split).reduce((a, b) => a + b, 0), i.amount));
+  const r3 = E.setRenewalPart(r2, 'iqama', { sadadNo: '999' }, c2); assert.strictEqual(r3.paymentDate, '', 'clearing a date reopens the request');
+  const old = { id: 'REN-0501', empNo: 'P1', months: 3, oldExpiry: '2026-12-18', paymentDate: '2026-12-19' };
+  assert.deepStrictEqual(E.renewalParts(old, calc(old)).map(p => p.key), ['all'], 'old single payments unchanged');
+});
+
 t('late renewals: 500 then 1000 then deport risk', () => {
   const e = { empNo: 'EMP-0002', iqamaExpiry: '2024-01-10', dependents: 0, depPayer: 'Company', status: 'Active' };
   const r1 = { id: 'REN-0002', empNo: 'EMP-0002', requestDate: '2024-01-15', months: 12, oldExpiry: '2024-01-10', paymentDate: '2024-01-20' };

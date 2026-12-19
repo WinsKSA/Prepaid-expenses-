@@ -465,7 +465,7 @@ body.ess .main{padding-bottom:40px}
 .mapbox{border-radius:12px;overflow:hidden;border:1px solid var(--line);height:220px;background:var(--surface-2)}
 .mapbox iframe{width:100%;height:100%;border:0;display:block}
 </style>
-<link rel="stylesheet" href="design.css?v=20261219a">
+<link rel="stylesheet" href="design.css?v=20261219b">
 
 <div class="shell">
   <aside class="rail">
@@ -497,16 +497,16 @@ body.ess .main{padding-bottom:40px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
-<script src="config.js?v=20261219a"></script>
-<script src="engine.js?v=20261219a"></script>
-<script src="io.js?v=20261219a"></script>
-<script src="lease.js?v=20261219a"></script>
-<script src="rental.js?v=20261219a"></script>
-<script src="hr.js?v=20261219a"></script>
-<script src="attendance.js?v=20261219a"></script>
-<script src="attendance_ui.js?v=20261219a"></script>
-<script src="i18n_ar.js?v=20261219a"></script>
-<script src="i18n_att_ar.js?v=20261219a"></script>
+<script src="config.js?v=20261219b"></script>
+<script src="engine.js?v=20261219b"></script>
+<script src="io.js?v=20261219b"></script>
+<script src="lease.js?v=20261219b"></script>
+<script src="rental.js?v=20261219b"></script>
+<script src="hr.js?v=20261219b"></script>
+<script src="attendance.js?v=20261219b"></script>
+<script src="attendance_ui.js?v=20261219b"></script>
+<script src="i18n_ar.js?v=20261219b"></script>
+<script src="i18n_att_ar.js?v=20261219b"></script>
 <script>
 /* Language layer: translates rendered text nodes + attributes when Arabic is on; flips the page to RTL. */
 (function(){
@@ -1166,30 +1166,59 @@ function vRenewals(){
     .filter(x=>f==="All"||(f==="Open"&&x.s!=="Completed")||x.s===f)
     .sort((a,b)=>(b.r.requestDate||"").localeCompare(a.r.requestDate||"")||(b.r.id||"").localeCompare(a.r.id||""));
   const counts=s=>S.renewals.filter(r=>s==="All"||(s==="Open"&&E.renewalStatus(r)!=="Completed")||E.renewalStatus(r)===s).length;
-  const tot=list.reduce((a,x)=>(a.t+=x.c.total||0,a.p+=x.c.companyPrepaid||0,a.f+=x.c.lateFine||0,a),{t:0,p:0,f:0});
+  const tot=list.reduce((a,x)=>(a.t+=x.c.total||0,a.p+=x.c.companyPrepaid||0,a.f+=x.c.lateFine||0,a.i+=x.c.iqamaFee||0,a.w+=(x.c.levy||0)+(x.c.wpFee||0),a.d+=x.c.depFee||0,a),{t:0,p:0,f:0,i:0,w:0,d:0});
   return `<div class="row" style="margin-bottom:12px"><div class="chips" style="margin:0">${["Open","All",...STATUS_ORDER].map(s=>`<button class="chip" data-renfilter="${h(s)}" aria-pressed="${f===s}">${h(s)}<b>${counts(s)}</b></button>`).join("")}</div><span class="spacer"></span><button class="btn pri" data-act="addRen">New renewal request</button></div>
   <div class="mlist only-mob">${list.map(({r,e,c,s})=>`<div class="mcard" data-openren="${h(r.id)}"><span class="t">${h(e.nameEn||e.nameAr||r.empNo)}</span><span class="r">${statusPill(s)}</span>
     <span class="s"><span class="mono">${h(r.id)}</span><span>${h(r.months)} months</span><span>${fd(r.oldExpiry)} → ${fd(c.newExpiry)}</span><b class="mono">${money(c.total)} SAR</b>${c.lateFine?`<span style="color:var(--red)">fine ${money(c.lateFine)}</span>`:""}</span>
-    <span class="acts">${nextStepBtn(r,s)}</span></div>`).join("")||`<div class="empty"><b>No renewal requests here</b>Tap + to create one.</div>`}</div>
+    <span class="acts">${nextStepBtn(r,c)}</span></div>`).join("")||`<div class="empty"><b>No renewal requests here</b>Tap + to create one.</div>`}</div>
   <div class="tbl-wrap only-desk"><table><thead><tr><th>Request</th><th>Employee</th><th class="n">Months</th><th>Current expiry → New expiry</th><th class="n">Iqama</th><th class="n">Levy + WP</th><th class="n">Dependents</th><th class="n">Late fine</th><th class="n">Total SAR</th><th>Status</th><th>Next step</th></tr></thead><tbody>
   ${list.map(({r,e,c,s})=>`<tr class="clk" data-openren="${h(r.id)}"><td class="mono">${h(r.id)}<div class="sub">${fd(r.requestDate)}</div></td>
     <td>${h(e.nameEn||e.nameAr||r.empNo)}<div class="sub">${h(r.empNo)} · ${h(e.iqamaNo||"")}</div></td><td class="n">${h(r.months)}</td>
     <td>${fd(r.oldExpiry)} → <b>${fd(c.newExpiry)}</b><div class="sub">${h(hj(c.newExpiry))}</div></td>
-    <td class="n">${money(c.iqamaFee)}</td><td class="n">${money((c.levy||0)+(c.wpFee||0))}</td><td class="n">${money(c.depFee)}${c.employeeRecoverable?`<div class="sub">employee</div>`:""}</td>
+    <td class="n">${money(c.iqamaFee)}${partPill(r,c,"iqama")}</td><td class="n">${money((c.levy||0)+(c.wpFee||0))}${partPill(r,c,"wp")}</td><td class="n">${money(c.depFee)}${c.employeeRecoverable?`<div class="sub">employee</div>`:""}</td>
     <td class="n">${c.lateFine?`<span style="color:var(--red)">${money(c.lateFine)}</span>`:"—"}${c.deportRisk?`<div class="sub" style="color:var(--red)">3rd offense</div>`:""}</td>
-    <td class="n"><b>${money(c.total)}</b></td><td>${statusPill(s)}</td><td>${nextStepBtn(r,s)}</td></tr>`).join("")}
-  </tbody><tfoot><tr><td colspan="7">Total (${list.length})</td><td class="n">${money(tot.f)}</td><td class="n">${money(tot.t)}</td><td colspan="2" class="sub">Company prepaid ${money(tot.p)}</td></tr></tfoot></table>
+    <td class="n"><b>${money(c.total)}</b></td><td>${statusPill(s)}</td><td>${nextStepBtn(r,c,true)}</td></tr>`).join("")}
+  </tbody><tfoot><tr><td colspan="4">Total (${list.length})</td><td class="n">${money(tot.i)}</td><td class="n">${money(tot.w)}</td><td class="n">${money(tot.d)}</td><td class="n">${money(tot.f)}</td><td class="n">${money(tot.t)}</td><td colspan="2" class="sub">Company prepaid ${money(tot.p)}</td></tr></tfoot></table>
   ${list.length?"":`<div class="empty"><b>No renewal requests here</b>Create one from the Employees list or with "New renewal request".</div>`}</div>`;
 }
-const STEPS=[["hrDate","HR approval","موافقة الموارد البشرية"],["financeDate","Finance approval","موافقة المالية"],["sadadNo","SADAD bill issued","إصدار فاتورة سداد"],["paymentDate","Payment","السداد"],["completedDate","Renewed in Muqeem/Absher","تم التجديد"]];
+const STEPS=[["hrDate","HR approval","موافقة الموارد البشرية"],["financeDate","Finance approval","موافقة المالية"],["paymentDate","Payments","المدفوعات"],["completedDate","Renewed in Muqeem/Absher","تم التجديد"]];
+/* every renewal is two separate SADAD payments */
+const PART={wp:{t:"Levy + work permit",ar:"المقابل المالي ورخصة العمل",via:"Qiwa / Ministry of HR"},iqama:{t:"Iqama fee",ar:"رسوم الإقامة",via:"Jawazat (Absher / Muqeem)"},all:{t:"Renewal fees",ar:"رسوم التجديد",via:""}};
+function renCalc(r){ try{ return E.calcRenewal(r,empBy(r.empNo)||{},settings(),S.renewals,today()); }catch(x){ return null; } }
+function renParts(r,c){ c=c&&c.components?c:renCalc(r); return c?E.renewalParts(r,c):[]; }
+function partPill(r,c,key){ if(!r.financeDate) return ""; const p=renParts(r,c).find(x=>x.key===key||x.key==="all"); if(!p) return "";
+  return `<div style="margin-top:4px">${p.paymentDate?`<span class="pill p-green">Paid</span><div class="sub">${fd(p.paymentDate)}</div>`:`${p.sadadNo?`<div class="sub">Bill issued</div>`:""}<button class="btn sm pri" data-paypart="${h(r.id)}|${p.key}">Pay</button>`}</div>`; }
 function nextStep(r){ for(const s of STEPS){ if(!r[s[0]]) return s; } return null; }
-function nextStepBtn(r){ const n=nextStep(r); return n?`<button class="btn sm pri" data-step="${h(r.id)}">${h(n[1])}</button>`:`<span class="sub">Done</span>`; }
+function nextStepBtn(r,c,table){ const n=nextStep(r); if(!n) return `<span class="sub">Done</span>`;
+  if(n[0]==="paymentDate"&&table){ const ps=renParts(r,c); return `<span class="sub">${ps.filter(p=>p.paymentDate).length} of ${ps.length} paid</span>`; }
+  if(n[0]==="paymentDate") return `<div style="display:flex;flex-direction:column;gap:6px;align-items:stretch">${renParts(r,c).filter(p=>!p.paymentDate).map(p=>`<button class="btn sm pri" data-paypart="${h(r.id)}|${p.key}">${p.key==="wp"?"Pay levy + work permit":"Pay Iqama fee"}</button>`).join("")}</div>`;
+  return `<button class="btn sm pri" data-step="${h(r.id)}">${h(n[1])}</button>`; }
+function openPart(id,key){
+  const r=S.renewals.find(x=>x.id===id); if(!r||!r.financeDate) return; const c=renCalc(r); const p=renParts(r,c).find(x=>x.key===key); if(!p) return;
+  const P=PART[key], e=empBy(r.empNo)||{}, t=today(); const loose=r.payments?r.sadadUnassigned:r.sadadNo;
+  const ck=r.checklist||{}; const missing=["insurance","passport","traffic","mudad"].filter(k=>!ck[k]);
+  const L=key==="wp"?[["Expat levy",c.levy],["Work permit fee",c.wpFee]]:[["Iqama fee",c.iqamaFee],["Dependents fee",c.depFee],["Late fine",c.lateFine],["Other",c.otherFees]];
+  openModal(`${r.id} · ${P.t} · ${P.ar}`,`<div class="sub"><b>${h(e.nameEn||e.nameAr||r.empNo)}</b> · ${h(P.via)}</div>
+   <div class="calc">${L.filter(([,v],i)=>!i||v).map(([l,v])=>`<div><span>${h(l)}</span><b>${money(v)}</b></div>`).join("")}<div><span>Amount to pay</span><b>${money(p.amount)}</b></div></div>
+   ${loose&&!p.sadadNo?`<div class="warnbox">This request already has a SADAD bill number: <b class="mono">${h(loose)}</b>. Does it belong to this payment? <button type="button" class="btn sm" id="pp_use">Use it here</button></div>`:""}
+   <div class="fgrid"><div class="field"><label for="pp_no">SADAD bill number<span class="ar">رقم فاتورة سداد</span></label><input id="pp_no" inputmode="numeric" value="${h(p.sadadNo)}"></div>
+    <div class="field"><label for="pp_date">Payment date<span class="ar">تاريخ السداد</span></label><input id="pp_date" type="date" max="${t}" value="${h(p.paymentDate)}"><div class="sub">Leave empty if it is not paid yet.</div></div>
+    <div class="field"><label for="pp_ref">Bank reference<span class="ar">مرجع الدفع</span></label><input id="pp_ref" value="${h(p.paymentRef)}"></div></div>
+   ${missing.length?`<div class="warnbox">The checklist is incomplete: ${missing.join(", ")}. Jawazat or Qiwa may reject the renewal until these are cleared.</div>`:""}`,
+   [{label:"Save",cls:"pri",fn:async()=>{ const no=$("#pp_no").value.trim(), d=$("#pp_date").value, ref=$("#pp_ref").value.trim();
+     if(!no){ toast("Enter the SADAD bill number."); return; } if(d&&d>t){ toast("The payment date can't be in the future."); return; }
+     const cur=S.renewals.find(x=>x.id===id)||r; if(cur.completedDate){ toast("This renewal is already completed."); return; }
+     const other=((cur.payments||{})[key==="wp"?"iqama":"wp"]||{}).sadadNo; if(other&&other===no){ toast("This bill number is already used for the other payment."); return; }
+     const o=E.setRenewalPart(cur,key,{sadadNo:no,sadadDate:p.sadadDate||t,paymentDate:d,paymentRef:ref},renCalc(cur)||c); delete o._id;
+     await put("renewals",id,o); closeModal(); toast(d?`${id}: ${P.t} paid`:`${id}: SADAD bill saved`); }}]);
+  const u=$("#pp_use"); if(u) u.addEventListener("click",()=>{ $("#pp_no").value=loose; });
+}
 
 function openRenewal(id,empNo){
   const st=settings(), t=today(); const r0=id?S.renewals.find(x=>x.id===id):null; const isNew=!r0;
   const r=Object.assign({months:12,requestDate:t,otherFees:0,checklist:{}},r0||{}); if(empNo) r.empNo=empNo;
   const emps=S.employees.filter(e=>e.status!=="Final Exit"&&e.status!=="Transferred").sort((a,b)=>(a.empNo>b.empNo?1:-1));
-  const locked=!!(r0&&r0.paymentDate);
+  const paidAny=!!(r0&&(r0.paymentDate||E.anyRenewalPart(r0,"paymentDate"))), locked=paidAny;
   const body=`
    <div class="fgrid">
     <div class="field"><label for="r_emp">Employee<span class="ar">الموظف</span></label><select id="r_emp" ${locked?"disabled":""}><option value="">Select…</option>${emps.map(e=>`<option value="${h(e.empNo)}" ${e.empNo===r.empNo?"selected":""}>${h(e.empNo)} — ${h(e.nameEn||e.nameAr)} — ${h(e.iqamaNo||"")}</option>`).join("")}</select></div>
@@ -1203,10 +1232,11 @@ function openRenewal(id,empNo){
      ${[["insurance","Valid medical insurance (CCHI)"],["passport","Passport valid"],["traffic","Traffic violations paid"],["mudad","Qiwa / Mudad wage protection OK"]].map(([k,l])=>`<label class="check"><input type="checkbox" id="r_ck_${k}" ${r.checklist&&r.checklist[k]?"checked":""}> ${l}</label>`).join("")}
    </div><div id="r_autochk" class="sub" style="margin-top:6px"></div></div>
    <div class="calc" id="r_calc"></div>
-   ${r0?`<div><div class="sub" style="margin-bottom:6px">Workflow · مراحل الطلب</div><div class="steps">${[["requestDate","Requested"],...STEPS].map(([k,l])=>`<div class="step ${r0[k]?"done":(nextStep(r0)&&nextStep(r0)[0]===k?"cur":"")}"><b>${h(l)}</b>${k==="sadadNo"?h(r0.sadadNo||"—"):fd(r0[k])}${k==="paymentDate"&&r0.paymentRef?`<div>${h(r0.paymentRef)}</div>`:""}</div>`).join("")}</div></div>`:""}`;
+   ${r0?`<div><div class="sub" style="margin-bottom:6px">Workflow · مراحل الطلب</div><div class="steps">${[["requestDate","Requested"],...STEPS].map(([k,l])=>`<div class="step ${r0[k]?"done":(nextStep(r0)&&nextStep(r0)[0]===k?"cur":"")}"><b>${h(l)}</b>${fd(r0[k])}</div>`).join("")}</div></div>
+   ${r0.financeDate?`<div><div class="sub" style="margin-bottom:6px">Payments · المدفوعات</div><div class="tbl-wrap"><table><tbody>${renParts(r0).map(p=>`<tr><td><b>${h(PART[p.key].t)}</b><div class="sub">${h(PART[p.key].ar)}</div></td><td class="n">${money(p.amount)}</td><td class="mono">${h(p.sadadNo||"—")}</td><td>${p.paymentDate?`<span class="pill p-green">Paid</span><div class="sub">${fd(p.paymentDate)}${p.paymentRef?" · "+h(p.paymentRef):""}</div>`:p.sadadNo?`<span class="pill p-amber">Bill issued</span>`:`<span class="pill p-grey">No bill yet</span>`}</td><td>${p.key==="all"||r0.completedDate?"":`<button type="button" class="btn sm ${p.paymentDate?"":"pri"}" data-paypart="${h(r0.id)}|${p.key}">${p.paymentDate?"Edit":"Record payment"}</button>`}</td></tr>`).join("")}</tbody></table></div></div>`:""}`:""}`;
   const btns=[
-    r0&&!r0.paymentDate?{label:"Delete",cls:"danger",fn:()=>confirmBox(`Delete renewal ${r0.id}?`,async()=>{await del("renewals",r0.id);closeModal();toast("Renewal deleted");})}:null,
-    r0&&nextStep(r0)?{label:nextStep(r0)[1],fn:()=>{closeModal();openStep(r0.id);}}:null,
+    r0&&!paidAny?{label:"Delete",cls:"danger",fn:()=>confirmBox(`Delete renewal ${r0.id}?`,async()=>{await del("renewals",r0.id);closeModal();toast("Renewal deleted");})}:null,
+    r0&&nextStep(r0)&&nextStep(r0)[0]!=="paymentDate"?{label:nextStep(r0)[1],fn:()=>{closeModal();openStep(r0.id);}}:null,
     {label:isNew?"Submit request":"Save",cls:"pri",fn:async()=>{
       const o=readRenewalForm(r); if(!o.empNo){toast("Select an employee.");return;} if(!o.oldExpiry){toast("Enter the current Iqama expiry date.");return;}
       if(isNew){ await withNumberLock(async()=>{ o.id=nextId("REN-",S.renewals); await put("renewals",o.id,o); }); toast(`Request ${o.id} created`); }
@@ -1218,7 +1248,7 @@ function openRenewal(id,empNo){
     const empSel=$("#r_emp").value; const e=empBy(empSel);
     if(e && isNew && (!$("#r_old").value || $("#r_old").dataset.auto==="1")){ $("#r_old").value=E.suggestOldExpiry(e,S.renewals,null)||""; $("#r_old").dataset.auto="1"; }
     const o=readRenewalForm(r); let c={}; try{ c=E.calcRenewal(o,e||{},st,S.renewals.filter(x=>x.id!==o.id).concat(o.id?[o]:[Object.assign({},o,{id:"REN-9999"})]),t); }catch(x){}
-    $("#r_calc").innerHTML=[["Coverage",`${fd(c.coverageStart)} → ${fd(c.newExpiry)}`],["New expiry (Hijri)",hj(c.newExpiry)||"—"],["Iqama fee",money(c.iqamaFee)],["Expat levy",money(c.levy)],["Work permit fee",money(c.wpFee)],["Dependents fee",money(c.depFee)+(c.employeeRecoverable?" (employee)":"")],["Late fine",money(c.lateFine)+(c.isLate?` (offense ${c.offenseNo})`:"")],["Other",money(c.otherFees)],["Total to pay (SADAD)",money(c.total)],["Company prepaid",money(c.companyPrepaid)],["Monthly amortization",money((c.companyPrepaid||0)/(+o.months||12))]]
+    $("#r_calc").innerHTML=[["Coverage",`${fd(c.coverageStart)} → ${fd(c.newExpiry)}`],["New expiry (Hijri)",hj(c.newExpiry)||"—"],["Iqama fee",money(c.iqamaFee)],["Expat levy",money(c.levy)],["Work permit fee",money(c.wpFee)],["Dependents fee",money(c.depFee)+(c.employeeRecoverable?" (employee)":"")],["Late fine",money(c.lateFine)+(c.isLate?` (offense ${c.offenseNo})`:"")],["Other",money(c.otherFees)],["Payment 1: levy + work permit",money((c.levy||0)+(c.wpFee||0))],["Payment 2: Iqama fee",money(Math.round(((c.total||0)-(c.levy||0)-(c.wpFee||0))*100)/100)],["Total to pay (SADAD)",money(c.total)],["Company prepaid",money(c.companyPrepaid)],["Monthly amortization",money((c.companyPrepaid||0)/(+o.months||12))]]
       .map(([l,v])=>`<div><span>${h(l)}</span><b>${h(v)}</b></div>`).join("")+(c.deportRisk?`<div style="grid-column:1/-1;color:var(--red)"><b>3rd late offense — deportation risk under the Residency Law.</b></div>`:"")+(c.isLate?`<div style="grid-column:1/-1;color:var(--red)">The Iqama is past expiry plus the ${st.lateGraceDays}-day grace period. A late renewal fine applies.</div>`:"");
     if(e){ const pd=e.passportExpiry?E.daysBetween(t,e.passportExpiry):null, idays=e.insuranceExpiry?E.daysBetween(t,e.insuranceExpiry):null;
       $("#r_autochk").innerHTML=`From the employee file: passport ${pd==null?"<b>not recorded</b>":pd<st.passportMinDays?`<b style="color:var(--red)">expires in ${pd} days</b>`:`valid ${pd} days`} · insurance ${idays==null?"<b>not recorded</b>":idays<0?`<b style="color:var(--red)">expired</b>`:`valid until ${fd(e.insuranceExpiry)}`} · dependents ${e.dependents||0} (${h(e.depPayer||"Employee")} pays)${e.levyExempt?" · levy exempt":""}`; }
@@ -1230,25 +1260,20 @@ function readRenewalForm(r){
   const e=empBy($("#r_emp").value)||{};
   const o=Object.assign({},r,{empNo:$("#r_emp").value,requestDate:$("#r_req").value,months:+$("#r_months").value,oldExpiry:$("#r_old").value,otherFees:parseFloat($("#r_other").value)||0,notes:$("#r_notes").value.trim(),
     checklist:{insurance:$("#r_ck_insurance").checked,passport:$("#r_ck_passport").checked,traffic:$("#r_ck_traffic").checked,mudad:$("#r_ck_mudad").checked}});
-  if(!r.paymentDate){ o.dependentsAtRequest=e.dependents||0; o.depPayerAtRequest=e.depPayer||"Employee"; }
+  if(!r.paymentDate&&!E.anyRenewalPart(r,"paymentDate")){ o.dependentsAtRequest=e.dependents||0; o.depPayerAtRequest=e.depPayer||"Employee"; }
   delete o._id; return o;
 }
 function openStep(id){
-  const r=S.renewals.find(x=>x.id===id); const n=nextStep(r); if(!n) return; const t=today();
+  const r=S.renewals.find(x=>x.id===id); const n=nextStep(r); if(!n||n[0]==="paymentDate") return; const t=today();
   const ck=r.checklist||{}; const missing=["insurance","passport","traffic","mudad"].filter(k=>!ck[k]);
   let body=`<div class="fgrid"><div class="field"><label for="s_date">Date<span class="ar">التاريخ</span></label><input id="s_date" type="date" value="${t}"></div>`;
-  if(n[0]==="sadadNo") body+=`<div class="field"><label for="s_val">SADAD bill number<span class="ar">رقم فاتورة سداد</span></label><input id="s_val" placeholder="e.g. 7012345678"></div>`;
-  if(n[0]==="paymentDate") body+=`<div class="field"><label for="s_val">Bank reference<span class="ar">مرجع الدفع</span></label><input id="s_val" placeholder="Bank transfer / SADAD ref"></div>`;
   body+=`</div>`;
-  if(n[0]==="paymentDate"){ let c={}; try{c=E.calcRenewal(r,empBy(r.empNo)||{},settings(),S.renewals,t);}catch(x){} body+=`<div class="calc"><div><span>Amount to pay</span><b>${money(c.total)}</b></div><div><span>Goes to prepaid</span><b>${money(c.companyPrepaid)}</b></div><div><span>Employee receivable</span><b>${money(c.employeeRecoverable)}</b></div><div><span>Expensed now (fines/other)</span><b>${money(c.expensedNow)}</b></div></div>`; }
-  if(missing.length && (n[0]==="financeDate"||n[0]==="paymentDate")) body+=`<div class="warnbox">The checklist is incomplete: ${missing.join(", ")}. Jawazat or Qiwa may reject the renewal until these are cleared.</div>`;
+  if(missing.length && n[0]==="financeDate") body+=`<div class="warnbox">The checklist is incomplete: ${missing.join(", ")}. Jawazat or Qiwa may reject the renewal until these are cleared.</div>`;
   if(n[0]==="completedDate") body+=`<div class="sub">This sets the employee's Iqama expiry to the new date and starts the next reminder cycle.</div>`;
   openModal(`${r.id} · ${n[1]} · ${n[2]}`,body,[{label:"Confirm",cls:"pri",fn:async()=>{
     const d=$("#s_date").value; if(!d){toast("Enter a date.");return;}
     const o=Object.assign({},r); delete o._id;
-    if(n[0]==="sadadNo"){ const v=$("#s_val").value.trim(); if(!v){toast("Enter the SADAD bill number.");return;} o.sadadNo=v; o.sadadDate=d; }
-    else if(n[0]==="paymentDate"){ o.paymentDate=d; o.paymentRef=$("#s_val").value.trim(); }
-    else o[n[0]]=d;
+    o[n[0]]=d;
     await put("renewals",r.id,o); closeModal(); toast(`${r.id}: ${n[1]} recorded`);
   }}]);
 }
@@ -1865,8 +1890,8 @@ function vGuide(){
    <li><b>Request.</b> HR opens a renewal request (3, 6, 9 or 12 months). The fees are calculated automatically: Iqama, expat levy, work permit, dependents and any late fine.</li>
    <li><b>Checklist.</b> Valid CCHI medical insurance, a valid passport, traffic violations paid, and Qiwa/Mudad wage protection compliance.</li>
    <li><b>HR approval → Finance approval.</b></li>
-   <li><b>SADAD bill.</b> Record the bill number issued through Muqeem/Qiwa.</li>
-   <li><b>Payment.</b> The company-borne fees become a prepaid asset. Fines and other fees are expensed. A dependents fee paid by the employee goes to employee receivable.</li>
+   <li><b>Two payments.</b> Levy + work permit is paid through Qiwa, and the Iqama fee through Jawazat. Record the SADAD number, date and bank reference of each one. The request moves to Paid only when both are paid.</li>
+   <li><b>Accounting.</b> Each payment is booked on its own date. The company-borne fees become a prepaid asset. Fines and other fees are expensed. A dependents fee paid by the employee goes to employee receivable.</li>
    <li><b>Renewed.</b> Once Muqeem/Absher shows the new expiry, mark the request renewed. The employee's expiry updates and the next cycle starts.</li>
    <li><b>Month end.</b> Monthly Amortization shows the expense per month. Journal Entries builds the QuickBooks import file and the roll-forward agrees the prepaid balance.</li>
   </ol>
@@ -1941,10 +1966,11 @@ async function saveFile(filename,data){
   if(!dl){ try{ const blob=data instanceof Blob?data:new Blob([data]); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=filename; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000); toast("File downloaded"); }catch(e){ toast("Download failed: "+e.message); } return; }
   try{ await dl.save({filename,data}); toast("File ready"); }catch(e){ if(e&&e.code!=="declined") toast("Download failed: "+(e.message||e.code)); }
 }
+function partCols(r,c){ const o={}; if(c&&c.components) E.renewalParts(r,c).forEach(p=>{ if(p.key!=="all"){ o[p.key+"Amount"]=p.amount; o[p.key+"Sadad"]=p.sadadNo; o[p.key+"PaymentDate"]=p.paymentDate; o[p.key+"Ref"]=p.paymentRef; } }); return o; }
 function exportAll(){
   const st=settings(), t=today();
   const emp=S.employees.map(e=>{ const eff=E.effectiveExpiry(e,S.renewals); return Object.assign({},e,{effectiveExpiry:eff,hijri:hj(eff),daysLeft:eff?E.daysBetween(t,eff):""}); });
-  const ren=S.renewals.map(r=>{ const c=(()=>{try{return E.calcRenewal(r,empBy(r.empNo)||{},st,S.renewals,t);}catch(x){return{};}})(); return Object.assign({},r,c,{status:E.renewalStatus(r)}); });
+  const ren=S.renewals.map(r=>{ const c=(()=>{try{return E.calcRenewal(r,empBy(r.empNo)||{},st,S.renewals,t);}catch(x){return{};}})(); return Object.assign({},r,c,partCols(r,c),{status:E.renewalStatus(r)}); });
   const vis=S.visas.map(v=>Object.assign({},v,{fee:(()=>{try{return E.visaFee(v,st,S.visas);}catch(x){return 0;}})(),returnBefore:E.visaReturnBefore(v),status:E.visaStatus(v,t)}));
   const inst=[]; S.contracts.forEach(c=>(c.installments||[]).forEach(i=>inst.push(Object.assign({contract:c.id,category:c.category,branch:c.branch,vendor:c.vendor,refNo:c.refNo},i))));
   const sch=E.amortSchedule(stateP(),st,S.ui.amFrom||(t.slice(0,4)+"-01-01"),S.ui.amN||12,t);
@@ -1952,7 +1978,7 @@ function exportAll(){
   const cols=(keys,types)=>keys.map(k=>({key:k,header:k,type:(types||{})[k]||(/Date$|Expiry$|^start$|^end$|^paid$|returnBefore|effectiveExpiry/.test(k)?"date":"text")}));
   const buf=IO.exportWorkbook([
     {name:"Employees",rows:emp,columns:cols(["empNo","nameEn","nameAr","nationality","jobTitle","department","branch","iqamaNo","iqamaExpiry","effectiveExpiry","hijri","daysLeft","passportNo","passportExpiry","insuranceExpiry","dependents","depPayer","status","levyExempt","phone","email","notes"],{daysLeft:"number",dependents:"number"})},
-    {name:"Iqama Renewals",rows:ren,columns:cols(["id","empNo","requestDate","months","oldExpiry","coverageStart","newExpiry","iqamaFee","levy","wpFee","depFee","lateFine","otherFees","total","companyPrepaid","employeeRecoverable","status","hrDate","financeDate","sadadNo","paymentDate","paymentRef","completedDate"],{iqamaFee:"money",levy:"money",wpFee:"money",depFee:"money",lateFine:"money",otherFees:"money",total:"money",companyPrepaid:"money",employeeRecoverable:"money",months:"number",hrDate:"date",financeDate:"date",completedDate:"date",oldExpiry:"date",newExpiry:"date",coverageStart:"date"})},
+    {name:"Iqama Renewals",rows:ren,columns:cols(["id","empNo","requestDate","months","oldExpiry","coverageStart","newExpiry","iqamaFee","levy","wpFee","depFee","lateFine","otherFees","total","companyPrepaid","employeeRecoverable","status","hrDate","financeDate","wpAmount","wpSadad","wpPaymentDate","wpRef","iqamaAmount","iqamaSadad","iqamaPaymentDate","iqamaRef","sadadNo","paymentDate","paymentRef","completedDate"],{wpAmount:"money",iqamaAmount:"money",iqamaFee:"money",levy:"money",wpFee:"money",depFee:"money",lateFine:"money",otherFees:"money",total:"money",companyPrepaid:"money",employeeRecoverable:"money",months:"number",hrDate:"date",financeDate:"date",completedDate:"date",oldExpiry:"date",newExpiry:"date",coverageStart:"date"})},
     {name:"Jawazat",rows:vis,columns:cols(["id","empNo","type","months","fee","payer","requestDate","paymentDate","issueDate","departureDate","returnBefore","returnDate","status","notes"],{fee:"money",months:"number"})},
     {name:"Rent Installments",rows:inst,columns:cols(["contract","category","branch","vendor","refNo","no","periodStart","periodEnd","dueDate","amount","vat","paidDate","paymentRef"],{amount:"money",vat:"money",no:"number",periodStart:"date",periodEnd:"date"})},
     {name:"Amortization",rows:am,columns:[...cols(["item","category","paid","start","end"]),{key:"amount",header:"amount",type:"money"},...sch.months.map(m=>({key:m.slice(0,7),header:m.slice(0,7),type:"money"})),{key:"toDate",header:"amortized to date",type:"money"},{key:"balance",header:"balance",type:"money"}]}
@@ -1970,13 +1996,13 @@ function gsTables(){
   const st=settings(), t=today();
   const tab=(title,cols,rows)=>({title,rows:[cols.map(c=>c[0]),...rows.map(r=>cols.map(c=>cell(typeof c[1]==="function"?c[1](r):r[c[1]])))]});
   const emp=S.employees.map(e=>Object.assign({},e,{eff:E.effectiveExpiry(e,S.renewals)}));
-  const ren=S.renewals.map(r=>{ let c={}; try{c=E.calcRenewal(r,empBy(r.empNo)||{},st,S.renewals,t);}catch(x){} return Object.assign({},r,c,{status:E.renewalStatus(r)}); });
+  const ren=S.renewals.map(r=>{ let c={}; try{c=E.calcRenewal(r,empBy(r.empNo)||{},st,S.renewals,t);}catch(x){} return Object.assign({},r,c,partCols(r,c),{status:E.renewalStatus(r)}); });
   const vis=S.visas.map(v=>Object.assign({},v,{fee:(()=>{try{return E.visaFee(v,st,S.visas);}catch(x){return 0;}})(),rb:E.visaReturnBefore(v),status:E.visaStatus(v,t)}));
   const inst=[]; S.contracts.forEach(c=>(c.installments||[]).forEach(i=>inst.push(Object.assign({cid:c.id,branch:c.branch},i))));
   inst.sort((a,b)=>(a.dueDate||"").localeCompare(b.dueDate||""));
   return [
     tab("Employees",[["Emp No","empNo"],["HR No","hrNo"],["Name (AR)","nameAr"],["Name (EN)","nameEn"],["Gender","gender"],["Nationality","nationality"],["Iqama No","iqamaNo"],["National ID","nationalId"],["Iqama expiry (last known)","iqamaExpiry"],["Effective expiry","eff"],["Hijri","iqamaExpiryHijri"],["Days left",r=>r.eff?E.daysBetween(t,r.eff):""],["Iqama fees by","iqamaFeesBy"],["Profession","jobTitle"],["Department","department"],["Branch","branch"],["Labour office file","molFile"],["Passport No","passportNo"],["Passport expiry","passportExpiry"],["Insurance expiry","insuranceExpiry"],["Dependents","dependents"],["Dependents fee by","depPayer"],["Status","status"],["Mobile","phone"],["Notes","notes"]],[...emp].sort((a,b)=>a.empNo.localeCompare(b.empNo))),
-    tab("Iqama Renewals",[["Request","id"],["Emp No","empNo"],["Request date","requestDate"],["Months","months"],["Current expiry","oldExpiry"],["New expiry","newExpiry"],["Iqama fee","iqamaFee"],["Levy","levy"],["Work permit","wpFee"],["Dependents fee","depFee"],["Late fine","lateFine"],["Other","otherFees"],["Total","total"],["Company prepaid","companyPrepaid"],["Status","status"],["HR approval","hrDate"],["Finance approval","financeDate"],["SADAD no","sadadNo"],["Payment date","paymentDate"],["Payment ref","paymentRef"],["Renewed","completedDate"],["Notes","notes"]],ren),
+    tab("Iqama Renewals",[["Request","id"],["Emp No","empNo"],["Request date","requestDate"],["Months","months"],["Current expiry","oldExpiry"],["New expiry","newExpiry"],["Iqama fee","iqamaFee"],["Levy","levy"],["Work permit","wpFee"],["Dependents fee","depFee"],["Late fine","lateFine"],["Other","otherFees"],["Total","total"],["Company prepaid","companyPrepaid"],["Status","status"],["HR approval","hrDate"],["Finance approval","financeDate"],["Levy + WP SADAD","wpSadad"],["Levy + WP paid","wpPaymentDate"],["Iqama SADAD","iqamaSadad"],["Iqama paid","iqamaPaymentDate"],["SADAD no","sadadNo"],["Payment date","paymentDate"],["Payment ref","paymentRef"],["Renewed","completedDate"],["Notes","notes"]],ren),
     tab("Jawazat",[["Ref","id"],["Emp No","empNo"],["Service","type"],["Months","months"],["Fee","fee"],["Paid by","payer"],["Request date","requestDate"],["Payment date","paymentDate"],["Issue date","issueDate"],["Departure","departureDate"],["Return before","rb"],["Returned","returnDate"],["Status","status"],["Notes","notes"]],vis),
     tab("Leases",[["Lease","id"],["Category","category"],["Branch","branch"],["Landlord","vendor"],["Ejar / ref","refNo"],["Start","startDate"],["End","endDate"],["Value excl. VAT","totalAmount"],["Frequency","frequency"],["VAT","vatApplicable"],["Model",c=>leaseModel(c)],["Notice days","noticeDays"],["City","city"],["Area m²","areaSqm"],["Notes","notes"]],S.contracts),
     tab("Rent Installments",[["Lease","cid"],["Branch","branch"],["No","no"],["Due","dueDate"],["Period start","periodStart"],["Period end","periodEnd"],["Amount excl. VAT","amount"],["VAT","vat"],["Total",r=>Math.round(((+r.amount||0)+(+r.vat||0))*100)/100],["Paid date","paidDate"],["Payment ref","paymentRef"]],inst)
@@ -2014,7 +2040,7 @@ function confirmBox(msg,fn){ openModal("Please confirm",`<p>${h(msg)}</p>`,[{lab
 
 /* ---------- events ---------- */
 document.addEventListener("click",async ev=>{
-  const t=ev.target.closest("[data-nav],[data-act],[data-editemp],[data-renewemp],[data-openren],[data-step],[data-renfilter],[data-openvisa],[data-visafilter],[data-editcon],[data-lease],[data-lact],[data-profile],[data-loan],[data-letter],[data-leavef],[data-leaveact],[data-eosb],[data-payinst],[data-amcat],[data-alertcat],[data-alertact],[data-goalert],[data-mbtn],[data-close],[data-lang],[data-a],#bellBtn,#ov");
+  const t=ev.target.closest("[data-nav],[data-act],[data-editemp],[data-renewemp],[data-openren],[data-paypart],[data-step],[data-renfilter],[data-openvisa],[data-visafilter],[data-editcon],[data-lease],[data-lact],[data-profile],[data-loan],[data-letter],[data-leavef],[data-leaveact],[data-eosb],[data-payinst],[data-amcat],[data-alertcat],[data-alertact],[data-goalert],[data-mbtn],[data-close],[data-lang],[data-a],#bellBtn,#ov");
   if(!t) return;
   if(t.id==="ov"){ if(ev.target.id==="ov") closeModal(); return; }
   if(t.id==="bellBtn") return go("alerts");
@@ -2024,6 +2050,7 @@ document.addEventListener("click",async ev=>{
   if(d.close){ closeModal(); if(!d.nav) return; }
   if(d.mbtn!=null){ const b=modalBtns[+d.mbtn]; if(b&&b.fn){ t.disabled=true; try{ await b.fn(); }catch(e){ console.error(e); } finally{ t.disabled=false; } } return; }
   if(d.renewemp){ ev.stopPropagation(); const open=S.renewals.find(r=>r.empNo===d.renewemp&&E.renewalStatus(r)!=="Completed"); return open?openRenewal(open.id):openRenewal(null,d.renewemp); }
+  if(d.paypart){ ev.stopPropagation(); const [i,k]=d.paypart.split("|"); return openPart(i,k); }
   if(d.step){ ev.stopPropagation(); return openStep(d.step); }
   if(d.payinst){ const [c,n]=d.payinst.split("|"); return payInstallment(c,n); }
   if(d.nav) return go(d.nav);
@@ -2112,4 +2139,4 @@ const AU=window.AttendanceUI?window.AttendanceUI(MQ):null;
 window.__rerender=render; if(window.I18N) I18N.start(); render(); connect();
 })();
 </script>
-<script src="design.js?v=20261219a"></script>
+<script src="design.js?v=20261219b"></script>

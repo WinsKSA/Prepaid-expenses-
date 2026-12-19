@@ -138,11 +138,46 @@
   }
 
   // ---------- renewals ----------
+  // Each renewal is paid as two government payments: "wp" = expat levy + work permit (Qiwa / Ministry of HR),
+  // "iqama" = Iqama fee with dependents fee, late fine and other fees (Jawazat). They are stored in
+  // r.payments.{wp,iqama} = {sadadNo, sadadDate, paymentDate, paymentRef}. Renewals paid before the split have
+  // r.paymentDate only and stay one payment.
+  var PART_LABEL = { wp: "Levy + work permit", iqama: "Iqama fee" };
+  function anyPart(r, f) { var p = r && r.payments; return !!(p && ((p.wp && p.wp[f]) || (p.iqama && p.iqama[f]))); }
+  function renewalParts(r, c) {
+    if (r.paymentDate && !r.payments) return [{ key: "all", amount: c.total, prepaid: c.companyPrepaid, employee: c.employeeRecoverable,
+      fine: c.lateFine, other: c.otherFees, split: { iqamaExp: c.iqamaFee, levyExp: c.levy, wpExp: c.wpFee, depExp: c.components.dep },
+      sadadNo: r.sadadNo || "", sadadDate: r.sadadDate || "", paymentDate: r.paymentDate, paymentRef: r.paymentRef || "" }];
+    var mk = function (key, o) {
+      var p = (r.payments && r.payments[key]) || {};
+      return Object.assign(o, { key: key, amount: round2(o.prepaid + o.employee + o.fine + o.other),
+        sadadNo: p.sadadNo || "", sadadDate: p.sadadDate || "", paymentDate: p.paymentDate || "", paymentRef: p.paymentRef || "" });
+    };
+    return [
+      mk("wp", { prepaid: round2(c.levy + c.wpFee), employee: 0, fine: 0, other: 0, split: { levyExp: c.levy, wpExp: c.wpFee } }),
+      mk("iqama", { prepaid: round2(c.iqamaFee + c.components.dep), employee: c.employeeRecoverable, fine: c.lateFine, other: c.otherFees,
+        split: { iqamaExp: c.iqamaFee, depExp: c.components.dep } })
+    ].filter(function (p) { return p.amount > 0 || p.paymentDate; });
+  }
+  // Save one payment and keep the request-level fields in step: paymentDate is set only when every part is paid.
+  function setRenewalPart(r, key, val, c) {
+    var o = Object.assign({}, r), old = r.payments || {};
+    o.payments = { wp: Object.assign({}, old.wp), iqama: Object.assign({}, old.iqama) };
+    o.payments[key] = { sadadNo: val.sadadNo || "", sadadDate: val.sadadDate || "", paymentDate: val.paymentDate || "", paymentRef: val.paymentRef || "" };
+    var loose = r.payments ? (r.sadadUnassigned || "") : (r.sadadNo || "");
+    o.sadadUnassigned = loose && loose !== o.payments.wp.sadadNo && loose !== o.payments.iqama.sadadNo ? loose : "";
+    var parts = renewalParts(o, c), done = parts.length > 0 && parts.every(function (p) { return p.paymentDate; });
+    var join = function (f) { return parts.map(function (p) { return p[f]; }).filter(Boolean).join(" / "); };
+    o.sadadNo = join("sadadNo") || o.sadadUnassigned;
+    o.paymentRef = join("paymentRef");
+    o.paymentDate = done ? parts.reduce(function (a, p) { return maxISO(a, p.paymentDate); }, "") : "";
+    return o;
+  }
   function renewalStatus(r) {
     if (!r) return "";
     if (r.completedDate) return "Completed";
     if (r.paymentDate) return "Paid";
-    if (r.sadadNo) return "Awaiting Payment";
+    if (r.sadadNo || anyPart(r, "sadadNo") || anyPart(r, "paymentDate")) return "Awaiting Payment";
     if (r.financeDate) return "Finance Approved";
     if (r.hrDate) return "HR Approved";
     return "Requested";
@@ -169,7 +204,7 @@
   }
   function renewalLate(r, oldExpiry, settings, today) {
     if (!valid(oldExpiry)) return false;
-    var d = r.paymentDate || today || todayISO();
+    var d = r.payments ? ((r.payments.iqama && r.payments.iqama.paymentDate) || today || todayISO()) : (r.paymentDate || today || todayISO());
     return d > addDays(oldExpiry, num(settings.lateGraceDays));
   }
   function calcRenewal(r, emp, settings, allRenewals, today) {
@@ -302,17 +337,20 @@
     var emps = {}; (state.employees || []).forEach(function (e) { emps[e.empNo] = e; });
     var renewals = state.renewals || [], items = [];
     renewals.forEach(function (r) {
-      if (!valid(r.paymentDate)) return;
+      if (!valid(r.paymentDate) && !anyPart(r, "paymentDate")) return;
       var emp = emps[r.empNo] || { empNo: r.empNo };
       var c = calcRenewal(r, emp, s, renewals, today);
       if (!(c.companyPrepaid > 0) || !valid(c.coverageStart) || !valid(c.newExpiry)) return;
-      var split = { iqamaExp: c.iqamaFee, levyExp: c.levy, wpExp: c.wpFee };
-      if (c.components.dep > 0) split.depExp = c.components.dep;
-      items.push({
-        key: "renewal:" + r.id, source: "renewal", refId: r.id,
-        label: r.id + " " + (emp.nameEn || r.empNo) + " (" + num(r.months) + "m)",
-        empNo: r.empNo, category: "Iqama Renewal", paidDate: r.paymentDate,
-        start: c.coverageStart, end: c.newExpiry, amount: c.companyPrepaid, split: split, prepaidAccount: "prepaid"
+      renewalParts(r, c).forEach(function (p) {
+        if (!valid(p.paymentDate) || !(p.prepaid > 0)) return;
+        var split = {};
+        Object.keys(p.split).forEach(function (k) { if (p.split[k] > 0) split[k] = p.split[k]; });
+        items.push({
+          key: "renewal:" + r.id + (p.key === "all" ? "" : ":" + p.key), source: "renewal", refId: r.id,
+          label: r.id + " " + (emp.nameEn || r.empNo) + " (" + num(r.months) + "m)" + (p.key === "all" ? "" : " - " + PART_LABEL[p.key]),
+          empNo: r.empNo, category: "Iqama Renewal", paidDate: p.paymentDate,
+          start: c.coverageStart, end: c.newExpiry, amount: p.prepaid, split: split, prepaidAccount: "prepaid"
+        });
       });
     });
     (state.contracts || []).forEach(function (con) {
@@ -413,18 +451,21 @@
       return { accountKey: key, account: A[key] || key, debit: round2(dr), credit: round2(cr), memo: memo || "", cls: cls || "" };
     }
     (state.renewals || []).forEach(function (r) {
-      if (!inMonth(r.paymentDate)) return;
+      if (!inMonth(r.paymentDate) && !anyPart(r, "paymentDate")) return;
       var emp = emps[r.empNo] || { empNo: r.empNo };
       var c = calcRenewal(r, emp, s, state.renewals, today);
       var nm = r.empNo + (emp.nameEn ? " " + emp.nameEn : "");
-      var memo = "Iqama renewal " + r.id + " - " + nm + " (" + num(r.months) + "m)";
-      var L = [];
-      if (c.companyPrepaid) L.push(line("prepaid", c.companyPrepaid, 0, memo));
-      if (c.employeeRecoverable) L.push(line("empRecv", c.employeeRecoverable, 0, "Dependents fee - " + nm));
-      if (c.lateFine) L.push(line("finesExp", c.lateFine, 0, "Late renewal fine (offense " + c.offenseNo + ") - " + nm));
-      if (c.otherFees) L.push(line("otherExp", c.otherFees, 0, "Other fees " + r.id + " - " + nm));
-      if (c.total) L.push(line("bank", 0, c.total, memo + (r.sadadNo ? " SADAD " + r.sadadNo : "") + (r.paymentRef ? " Ref " + r.paymentRef : "")));
-      if (L.length) raw.push({ date: r.paymentDate, order: 1, memo: memo, lines: L });
+      renewalParts(r, c).forEach(function (p) {
+        if (!inMonth(p.paymentDate)) return;
+        var memo = (p.key === "wp" ? "Levy + work permit " : p.key === "iqama" ? "Iqama fee " : "Iqama renewal ") + r.id + " - " + nm + " (" + num(r.months) + "m)";
+        var L = [];
+        if (p.prepaid) L.push(line("prepaid", p.prepaid, 0, memo));
+        if (p.employee) L.push(line("empRecv", p.employee, 0, "Dependents fee - " + nm));
+        if (p.fine) L.push(line("finesExp", p.fine, 0, "Late renewal fine (offense " + c.offenseNo + ") - " + nm));
+        if (p.other) L.push(line("otherExp", p.other, 0, "Other fees " + r.id + " - " + nm));
+        if (p.amount) L.push(line("bank", 0, p.amount, memo + (p.sadadNo ? " SADAD " + p.sadadNo : "") + (p.paymentRef ? " Ref " + p.paymentRef : "")));
+        if (L.length) raw.push({ date: p.paymentDate, order: 1, memo: memo, lines: L });
+      });
     });
     (state.visas || []).forEach(function (v) {
       if (!inMonth(v.paymentDate)) return;
@@ -693,6 +734,7 @@
     nextNumber: nextNumber,
     renewalStatus: renewalStatus, visaStatus: visaStatus, visaReturnBefore: visaReturnBefore,
     effectiveExpiry: effectiveExpiry, suggestOldExpiry: suggestOldExpiry,
+    renewalParts: renewalParts, setRenewalPart: setRenewalPart, anyRenewalPart: anyPart,
     calcRenewal: calcRenewal, visaFee: visaFee, buildInstallments: buildInstallments,
     prepaidItems: prepaidItems, cumRecognized: cumRecognized, monthlyAmort: monthlyAmort, monthlyAmortSplit: monthlyAmortSplit,
     amortSchedule: amortSchedule, prepaidRollforward: prepaidRollforward,
