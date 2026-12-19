@@ -72,7 +72,7 @@ t('renewal paid in two payments: own dates, own SADAD, balanced books', () => {
 
 t('cost centres: amortization ties out and the journal carries the class', () => {
   const mk = (n, o) => Object.assign({ empNo: n, nameEn: n, iqamaExpiry: '2026-12-18', dependents: 0, status: 'Active' }, o);
-  const emps = [mk('C1', { costCentre: 'Cafe A', department: 'X' }), mk('C2', { department: 'Cafe B' }), mk('C3')];
+  const emps = [mk('C1', { costCentre: 'Cafe A', department: 'X' }), mk('C2', { branch: 'Cafe B', department: 'Sponsor' }), mk('C3')];
   let rs = emps.map((e, i) => ({ id: 'REN-060' + i, empNo: e.empNo, months: 3, requestDate: '2026-12-19', oldExpiry: '2026-12-18', hrDate: '2026-12-19', financeDate: '2026-12-19' }));
   rs = rs.map((r, i) => {
     const c = E.calcRenewal(r, emps[i], S, rs, '2026-12-20');

@@ -144,7 +144,7 @@
   // r.paymentDate only and stay one payment.
   var PART_LABEL = { wp: "Levy + work permit", iqama: "Iqama fee" };
   var PART_FIELDS = ["sadadNo", "sadadDate", "invoicePath", "invoiceName", "costCentre", "paymentDate", "paymentRef", "receiptPath", "receiptName"];
-  function costCentre(emp) { return (emp && (emp.costCentre || emp.branch || emp.department)) || ""; }
+  function costCentre(emp) { return (emp && (emp.costCentre || emp.branch)) || ""; }
   function anyPart(r, f) { var p = r && r.payments; return !!(p && ((p.wp && p.wp[f]) || (p.iqama && p.iqama[f]))); }
   function renewalParts(r, c) {
     if (r.paymentDate && !r.payments) return [{ key: "all", amount: c.total, prepaid: c.companyPrepaid, employee: c.employeeRecoverable,

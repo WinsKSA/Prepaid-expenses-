@@ -465,7 +465,7 @@ body.ess .main{padding-bottom:40px}
 .mapbox{border-radius:12px;overflow:hidden;border:1px solid var(--line);height:220px;background:var(--surface-2)}
 .mapbox iframe{width:100%;height:100%;border:0;display:block}
 </style>
-<link rel="stylesheet" href="design.css?v=20261219c">
+<link rel="stylesheet" href="design.css?v=20261219d">
 
 <div class="shell">
   <aside class="rail">
@@ -497,16 +497,16 @@ body.ess .main{padding-bottom:40px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
-<script src="config.js?v=20261219c"></script>
-<script src="engine.js?v=20261219c"></script>
-<script src="io.js?v=20261219c"></script>
-<script src="lease.js?v=20261219c"></script>
-<script src="rental.js?v=20261219c"></script>
-<script src="hr.js?v=20261219c"></script>
-<script src="attendance.js?v=20261219c"></script>
-<script src="attendance_ui.js?v=20261219c"></script>
-<script src="i18n_ar.js?v=20261219c"></script>
-<script src="i18n_att_ar.js?v=20261219c"></script>
+<script src="config.js?v=20261219d"></script>
+<script src="engine.js?v=20261219d"></script>
+<script src="io.js?v=20261219d"></script>
+<script src="lease.js?v=20261219d"></script>
+<script src="rental.js?v=20261219d"></script>
+<script src="hr.js?v=20261219d"></script>
+<script src="attendance.js?v=20261219d"></script>
+<script src="attendance_ui.js?v=20261219d"></script>
+<script src="i18n_ar.js?v=20261219d"></script>
+<script src="i18n_att_ar.js?v=20261219d"></script>
 <script>
 /* Language layer: translates rendered text nodes + attributes when Arabic is on; flips the page to RTL. */
 (function(){
@@ -1088,7 +1088,7 @@ function vEmployees(){
   const t=today(); const q=S.ui.empQ.trim().toLowerCase();
   const rows=S.employees.map(e=>{ const eff=E.effectiveExpiry(e,S.renewals); return {e,eff,days:eff?E.daysBetween(t,eff):null}; })
     .filter(x=>(!S.ui.empStatus||S.ui.empStatus==="All"||x.e.status===S.ui.empStatus||(S.ui.empStatus==="Active"&&x.e.status==="On Vacation")))
-    .filter(x=>!q||[x.e.empNo,x.e.hrNo,x.e.nameEn,x.e.nameAr,x.e.iqamaNo,x.e.nationalId,x.e.nationality,x.e.department,x.e.branch,x.e.jobTitle].join(" ").toLowerCase().includes(q))
+    .filter(x=>!q||[x.e.empNo,x.e.hrNo,x.e.nameEn,x.e.nameAr,x.e.iqamaNo,x.e.nationalId,x.e.nationality,x.e.department,x.e.branch,x.e.costCentre,x.e.jobTitle].join(" ").toLowerCase().includes(q))
     .filter(x=>!S.ui.empAlert||(S.ui.empAlert==="exp"&&x.days<0)||(S.ui.empAlert==="30"&&x.days>=0&&x.days<=30)||(S.ui.empAlert==="90"&&x.days>=0&&x.days<=90)||(S.ui.empAlert==="none"&&!x.eff&&!x.e.saudi))
     .filter(x=>!S.ui.empFees||(x.e.iqamaFeesBy||"Company")===S.ui.empFees)
     .sort((a,b)=>(a.days==null?1e9:a.days)-(b.days==null?1e9:b.days));
@@ -1099,6 +1099,7 @@ function vEmployees(){
     <select class="sel" id="empAlert"><option value="">Any expiry</option><option value="exp" ${S.ui.empAlert==="exp"?"selected":""}>Expired</option><option value="30" ${S.ui.empAlert==="30"?"selected":""}>Due ≤ 30 days</option><option value="90" ${S.ui.empAlert==="90"?"selected":""}>Due ≤ 90 days</option><option value="none" ${S.ui.empAlert==="none"?"selected":""}>No expiry date recorded</option></select>
     <select class="sel" id="empFees"><option value="">Iqama fees: all</option>${["Company","Not company","Not applicable (Saudi)"].map(v=>`<option ${S.ui.empFees===v?"selected":""}>${v}</option>`).join("")}</select>
     <span class="spacer"></span>
+    <button class="btn" data-act="assignCC">Assign cost centres${S.employees.some(e=>!E.costCentre(e))?` (${S.employees.filter(e=>!E.costCentre(e)).length})`:""}</button>
     <button class="btn" data-act="template">Import template</button>
     <button class="btn" data-act="import">Import Excel</button>
     <button class="btn" data-act="export">Export all</button>
@@ -1108,14 +1109,14 @@ function vEmployees(){
     <span class="s"><span class="mono">${h(e.empNo)}</span>${e.hrNo?`<span>HR ${h(e.hrNo)}</span>`:""}<span class="mono">${h(e.saudi?e.nationalId:e.iqamaNo||"")}</span><span>${h(e.nationality||"")}</span>${eff?`<span>${fd(eff)} · ${h(hj(eff))}</span>`:""}</span></button>`).join("")}</div>
   <div class="tbl-wrap only-desk"><table><thead><tr>
     <th>Emp No<span class="ar">الرقم الوظيفي</span></th><th>Name<span class="ar">الاسم</span></th><th>Nationality<span class="ar">الجنسية</span></th><th>Iqama No<span class="ar">رقم الإقامة</span></th>
-    <th>Iqama expiry<span class="ar">انتهاء الإقامة</span></th><th>Days left</th><th>Passport expiry</th><th>Insurance expiry</th><th class="n">Dep.</th><th>Branch / Dept</th><th>Status</th><th></th></tr></thead><tbody>
+    <th>Iqama expiry<span class="ar">انتهاء الإقامة</span></th><th>Days left</th><th>Passport expiry</th><th>Insurance expiry</th><th class="n">Dep.</th><th>Cost centre</th><th>Status</th><th></th></tr></thead><tbody>
     ${shown.map(({e,eff,days})=>`<tr class="clk" data-profile="${h(e.empNo)}">
       <td class="mono">${h(e.empNo)}${e.hrNo?`<div class="sub">HR ${h(e.hrNo)}</div>`:""}${e.example?` <span class="pill p-grey">Example</span>`:""}</td>
       <td>${e.nameEn?h(e.nameEn)+(e.nameAr?`<div class="sub ar">${h(e.nameAr)}</div>`:""):`<span class="ar">${h(e.nameAr)}</span>`}<div class="sub">${h(e.jobTitle||"")}</div></td><td>${h(e.nationality)}</td>
       <td class="mono">${e.saudi?h(e.nationalId||""):h(e.iqamaNo)||`<span class="pill p-amber">missing</span>`}<div class="sub">${e.saudi?"Saudi ID":"Fees: "+h(e.iqamaFeesBy||"Company")}</div></td>
       <td>${e.saudi?`<span class="sub">n/a</span>`:eff?`${fd(eff)}<div class="sub">${h(hj(eff))}</div>`:`<span class="pill p-amber">not recorded</span>`}</td><td>${e.saudi?`<span class="pill p-grey">Saudi</span>`:e.status==="Active"||e.status==="On Vacation"?daysPill(days):`<span class="pill p-grey">${h(e.status)}</span>`}</td>
       <td>${expCell(e.passportExpiry,settings().passportAlertDays)}</td><td>${expCell(e.insuranceExpiry,settings().insuranceAlertDays)}</td>
-      <td class="n">${h(e.dependents||0)}</td><td>${h(e.branch||"")}${e.department?`<div class="sub">${h(e.department)}</div>`:""}</td><td>${h(e.status)}</td>
+      <td class="n">${h(e.dependents||0)}</td><td>${E.costCentre(e)?h(E.costCentre(e)):`<span class="pill p-amber">missing</span>`}${e.department?`<div class="sub">${h(e.department)}</div>`:""}</td><td>${h(e.status)}</td>
       <td><button class="btn sm" data-renewemp="${h(e.empNo)}">Renew</button></td></tr>`).join("")}
   </tbody></table>${rows.length?"":`<div class="empty"><b>No employees match</b>Change the filters, or import your employee sheet.</div>`}</div>
   ${rows.length>shown.length?`<div class="row" style="margin-top:10px"><button class="btn" data-act="moreEmp">Show all ${rows.length}</button></div>`:""}`;
@@ -1136,6 +1137,18 @@ function fieldHtml(prefix,[k,en,ar,type],val){
   if(type.startsWith("sel:")){ const opts=type.slice(4).split(","); inp=`<select id="${id}">${opts.map(o=>`<option ${String(val)===o?"selected":""}>${o}</option>`).join("")}</select>`; }
   else inp=`<input id="${id}" type="${type}" value="${h(val==null?"":val)}" ${k==="empNo"?"readonly":""} ${type==="number"?'min="0" step="1"':""}>`;
   return `<div class="field"><label for="${id}">${h(en)}<span class="ar">${h(ar)}</span></label>${inp}</div>`;
+}
+/* set one cost centre on many employees; staff without one are listed first */
+function openAssignCC(){
+  const list=[...S.employees].sort((a,b)=>(E.costCentre(a)?1:0)-(E.costCentre(b)?1:0)||String(a.empNo).localeCompare(String(b.empNo)));
+  openModal("Assign cost centres · مراكز التكلفة",`<div class="field"><label for="cc_to">Cost centre *</label><input id="cc_to" list="cc_list"><datalist id="cc_list">${costCentres().map(c=>`<option value="${h(c)}"></option>`).join("")}</datalist></div>
+   <div class="field"><label for="cc_q">Search employees</label><input id="cc_q" type="search"></div>
+   <div id="cc_rows" style="max-height:45vh;overflow:auto">${list.map(e=>`<label class="cc-row" style="display:flex;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line)"><input type="checkbox" value="${h(e.empNo)}" style="width:18px;height:18px;flex:none"><span style="flex:1">${h(e.nameAr||e.nameEn)}<span class="sub"> · ${h(e.empNo)} · ${h(e.jobTitle||"")}</span></span>${E.costCentre(e)?`<span class="sub">${h(E.costCentre(e))}</span>`:`<span class="pill p-amber">missing</span>`}</label>`).join("")}</div>`,
+   [{label:"Save",cls:"pri",fn:async()=>{ const cc=$("#cc_to").value.trim(), ids=[...document.querySelectorAll("#cc_rows input:checked")].map(i=>i.value);
+     if(!cc){ toast("Choose the cost centre."); return; } if(!ids.length){ toast("Tick at least one employee."); return; }
+     let n=0; try{ for(const id of ids){ const e=empBy(id); if(!e) continue; const o=Object.assign({},e,{costCentre:cc}); delete o._id; await put("employees",id,o); n++; } }catch(x){ toast(`Saved ${n} of ${ids.length}. ${(x&&x.message)||""}`); return; }
+     closeModal(); toast(`Cost centre saved for ${n} employees`); }}]);
+  $("#cc_q").addEventListener("input",ev=>{ const q=ev.target.value.trim().toLowerCase(); document.querySelectorAll("#cc_rows .cc-row").forEach(r=>{ r.style.display=!q||r.textContent.toLowerCase().includes(q)?"flex":"none"; }); });
 }
 function openEmployee(no){
   const e=no?empBy(no):null; const isNew=!e;
@@ -2170,6 +2183,7 @@ document.addEventListener("click",async ev=>{
     case "addCon": return openContract(null);
     case "import": return openImport();
     case "template": return saveFile("Employee-import-template.xlsx",IO.employeeTemplate());
+    case "assignCC": return openAssignCC();
     case "export": case "exportAmort": return exportAll();
     case "moreEmp": S.ui.empLimit=1e9; return render();
     case "showNoExp": S.ui.empAlert="none"; S.ui.empStatus="Active"; return go("employees");
@@ -2210,4 +2224,4 @@ const AU=window.AttendanceUI?window.AttendanceUI(MQ):null;
 window.__rerender=render; if(window.I18N) I18N.start(); render(); connect();
 })();
 </script>
-<script src="design.js?v=20261219c"></script>
+<script src="design.js?v=20261219d"></script>
