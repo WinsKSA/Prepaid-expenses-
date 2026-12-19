@@ -144,10 +144,12 @@ t('Payroll: suspension and leaving mid-month use dates, not only the status', ()
   const run = (e, m) => HR.payroll([e], m || '2026-10-01', {});
   const S = (date, pay) => ({ to: 'Suspended', date, pay });
   let r = run(mk('Suspended', [S('2026-10-22', 0)])); // 22..31 = 10 days at 100/day
-  assert.strictEqual(r.lines[0].unpaidLeave, 1000); assert.strictEqual(r.lines[0].suspendedDays, 10); assert.ok(r.warnings.some(w => w.code === 'SUSPENSION_OVER_5'));
-  assert.strictEqual(run(mk('Suspended', [S('2026-10-22', 50)])).lines[0].unpaidLeave, 500);
+  assert.strictEqual(r.lines[0].unpaidLeave, 967.74); assert.strictEqual(r.lines[0].suspendedDays, 10); assert.ok(r.warnings.some(w => w.code === 'SUSPENSION_OVER_5'));
+  assert.strictEqual(run(mk('Suspended', [S('2026-10-22', 50)])).lines[0].unpaidLeave, 483.87);
   assert.strictEqual(run(mk('Suspended', [S('2026-10-22', 100)])).lines[0].unpaidLeave, 0);
-  assert.strictEqual(run(mk('Active', [S('2026-10-10', 0), { to: 'Active', date: '2026-10-13' }])).lines[0].unpaidLeave, 300);
+  assert.strictEqual(run(mk('Active', [S('2026-10-10', 0), { to: 'Active', date: '2026-10-13' }])).lines[0].unpaidLeave, 290.32);
+  assert.strictEqual(run(mk('Suspended', [S('2026-12-05', 0)]), '2027-02-01').lines.length, 0, 'whole February unpaid');
+  assert.ok(run(mk('Suspended', [S('2026-10-02', 0)])).lines[0].net > 0, 'one worked day is paid in a 31-day month');
   assert.strictEqual(run(mk('Suspended', [S('2026-09-05', 0)])).lines.length, 0, 'whole month unpaid');
   r = run(mk('Suspended')); assert.strictEqual(r.lines.length, 0); assert.strictEqual(r.warnings[0].code, 'SUSPENDED_NO_DATE');
   assert.strictEqual(run(mk('Final Exit', [], { endDate: '2026-10-15' })).lines[0].gross, 1500, 'last month is paid to the last day');

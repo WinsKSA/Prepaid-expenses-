@@ -336,8 +336,11 @@
       if (num(h.basic) < 0) { warn(e.empNo, "BASIC_NEGATIVE", empName(e) + ": basic salary is negative; excluded"); return; }
       if (!(num(h.basic) > 0)) return;
       var pd = paidDays(e, pStart, pEnd, cfg), f = pd.days / pd.basis;
+      // calendar days to payroll days (30-day basis), so a fully suspended February or a 31-day month comes out exact
+      var sFrom = h.hireDate > pStart ? h.hireDate : pStart, sTo = leaverThisMonth ? h.endDate : pEnd;
+      if (susp.unpaid) susp.unpaid = susp.unpaid * pd.days / (daysBetween(sFrom, sTo) + 1);
       if (susp.unpaid > 5) warn(e.empNo, "SUSPENSION_OVER_5", empName(e) + ": " + round2(susp.unpaid) + " unpaid suspension days this month; check Labor Law Art. 70 (disciplinary limit) and Art. 97 (detention)");
-      if (susp.unpaid && susp.unpaid >= pd.days) return;   // the whole period is unpaid
+      if (susp.unpaid && susp.unpaid >= pd.days - 1e-9) return;   // the whole period is unpaid
       var inp = inputs[e.empNo] || {};
       var mBasic = num(h.basic), mHousing = h.housingInKind ? 0 : num(h.housing), mTransport = num(h.transport), mOther = comp(e, "otherAllow");
       var basic = round2(mBasic * f), housing = round2(mHousing * f), transport = round2(mTransport * f), otherAllow = round2(mOther * f);

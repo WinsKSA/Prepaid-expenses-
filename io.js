@@ -358,6 +358,7 @@
     var s = norm(v);
     if (!s) return 'Active';
     var rules = [
+      ['Suspended', ['suspend', 'موقوف', 'ايقاف', 'موقف']],
       ['Final Exit', ['finalexit', 'exit', 'خروجنهائي', 'خروج', 'نهائي']],
       ['Huroob', ['huroob', 'horoob', 'hurub', 'absconded', 'abscond', 'runaway', 'هروب', 'متغيب', 'تغيب', 'منقطع']],
       ['Transferred', ['transfer', 'نقل', 'منقول', 'تنازل']],

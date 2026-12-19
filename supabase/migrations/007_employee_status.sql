@@ -13,7 +13,7 @@ end $$;
 create or replace function public.employee_status_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if new.collection = 'employees' and coalesce(new.data->>'status','Active') not in ('Active','On Vacation','Suspended','Final Exit','Transferred','Huroob') then
+  if new.collection = 'employees' and coalesce(nullif(new.data->>'status',''),'Active') not in ('Active','On Vacation','Suspended','Final Exit','Transferred','Huroob') then
     raise exception 'Unknown employee status: %. Refresh the page and try again.', new.data->>'status'; end if;
   return new;
 end $$;
