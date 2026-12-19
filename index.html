@@ -465,7 +465,7 @@ body.ess .main{padding-bottom:40px}
 .mapbox{border-radius:12px;overflow:hidden;border:1px solid var(--line);height:220px;background:var(--surface-2)}
 .mapbox iframe{width:100%;height:100%;border:0;display:block}
 </style>
-<link rel="stylesheet" href="design.css?v=20261219b">
+<link rel="stylesheet" href="design.css?v=20261219c">
 
 <div class="shell">
   <aside class="rail">
@@ -497,16 +497,16 @@ body.ess .main{padding-bottom:40px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
-<script src="config.js?v=20261219b"></script>
-<script src="engine.js?v=20261219b"></script>
-<script src="io.js?v=20261219b"></script>
-<script src="lease.js?v=20261219b"></script>
-<script src="rental.js?v=20261219b"></script>
-<script src="hr.js?v=20261219b"></script>
-<script src="attendance.js?v=20261219b"></script>
-<script src="attendance_ui.js?v=20261219b"></script>
-<script src="i18n_ar.js?v=20261219b"></script>
-<script src="i18n_att_ar.js?v=20261219b"></script>
+<script src="config.js?v=20261219c"></script>
+<script src="engine.js?v=20261219c"></script>
+<script src="io.js?v=20261219c"></script>
+<script src="lease.js?v=20261219c"></script>
+<script src="rental.js?v=20261219c"></script>
+<script src="hr.js?v=20261219c"></script>
+<script src="attendance.js?v=20261219c"></script>
+<script src="attendance_ui.js?v=20261219c"></script>
+<script src="i18n_ar.js?v=20261219c"></script>
+<script src="i18n_att_ar.js?v=20261219c"></script>
 <script>
 /* Language layer: translates rendered text nodes + attributes when Arabic is on; flips the page to RTL. */
 (function(){
@@ -1129,7 +1129,7 @@ const EMP_FIELDS=[
   ["iqamaNo","Iqama No","رقم الإقامة","text"],["iqamaExpiry","Iqama expiry (last known)","تاريخ انتهاء الإقامة","date"],
   ["passportNo","Passport No","رقم الجواز","text"],["passportExpiry","Passport expiry","انتهاء الجواز","date"],["insuranceExpiry","Medical insurance expiry","انتهاء التأمين الطبي","date"],
   ["dependents","Dependents","عدد المرافقين","number"],["depPayer","Dependents fee paid by","رسوم المرافقين على","sel:Employee,Company"],
-  ["status","Status","الحالة","sel:Active,On Vacation,Suspended,Final Exit,Huroob,Transferred"],["levyExempt","Levy exempt (small establishment)","معفى من المقابل المالي","sel:No,Yes"],
+  ["status","Status","الحالة","sel:Active,On Vacation,Suspended,Final Exit,Huroob,Transferred"],["costCentre","Cost centre","مركز التكلفة","text"],["levyExempt","Levy exempt (small establishment)","معفى من المقابل المالي","sel:No,Yes"],
   ["phone","Mobile","الجوال","text"],["email","Email","البريد","text"],["notes","Notes","ملاحظات","text"]];
 function fieldHtml(prefix,[k,en,ar,type],val){
   const id=prefix+k; let inp;
@@ -1181,37 +1181,81 @@ function vRenewals(){
   </tbody><tfoot><tr><td colspan="4">Total (${list.length})</td><td class="n">${money(tot.i)}</td><td class="n">${money(tot.w)}</td><td class="n">${money(tot.d)}</td><td class="n">${money(tot.f)}</td><td class="n">${money(tot.t)}</td><td colspan="2" class="sub">Company prepaid ${money(tot.p)}</td></tr></tfoot></table>
   ${list.length?"":`<div class="empty"><b>No renewal requests here</b>Create one from the Employees list or with "New renewal request".</div>`}</div>`;
 }
-const STEPS=[["hrDate","HR approval","موافقة الموارد البشرية"],["financeDate","Finance approval","موافقة المالية"],["paymentDate","Payments","المدفوعات"],["completedDate","Renewed in Muqeem/Absher","تم التجديد"]];
+const STEPS=[["hrDate","HR approval","موافقة الموارد البشرية"],["financeDate","Finance approval","موافقة المالية"],["invoiceDate","Invoices issued","إصدار الفواتير"],["paymentDate","Payments","المدفوعات"],["completedDate","Renewed in Muqeem/Absher","تم التجديد"]];
 /* every renewal is two separate SADAD payments */
 const PART={wp:{t:"Levy + work permit",ar:"المقابل المالي ورخصة العمل",via:"Qiwa / Ministry of HR"},iqama:{t:"Iqama fee",ar:"رسوم الإقامة",via:"Jawazat (Absher / Muqeem)"},all:{t:"Renewal fees",ar:"رسوم التجديد",via:""}};
 function renCalc(r){ try{ return E.calcRenewal(r,empBy(r.empNo)||{},settings(),S.renewals,today()); }catch(x){ return null; } }
 function renParts(r,c){ c=c&&c.components?c:renCalc(r); return c?E.renewalParts(r,c):[]; }
 function partPill(r,c,key){ if(!r.financeDate) return ""; const p=renParts(r,c).find(x=>x.key===key||x.key==="all"); if(!p) return "";
-  return `<div style="margin-top:4px">${p.paymentDate?`<span class="pill p-green">Paid</span><div class="sub">${fd(p.paymentDate)}</div>`:`${p.sadadNo?`<div class="sub">Bill issued</div>`:""}<button class="btn sm pri" data-paypart="${h(r.id)}|${p.key}">Pay</button>`}</div>`; }
-function nextStep(r){ for(const s of STEPS){ if(!r[s[0]]) return s; } return null; }
+  return `<div style="margin-top:4px">${p.paymentDate?`<span class="pill p-green">Paid</span><div class="sub">${fd(p.paymentDate)}</div>`:p.invoiced?`<span class="pill p-amber">Invoice issued</span><div style="margin-top:4px"><button class="btn sm pri" data-paypart="${h(r.id)}|${p.key}">Pay</button></div>`:`<button class="btn sm" data-paypart="${h(r.id)}|${p.key}">Add invoice</button>`}</div>`; }
+function nextStep(r){ for(const s of STEPS){ if(!r[s[0]]&&!(s[0]==="invoiceDate"&&r.paymentDate)) return s; } return null; }
+const isPayStep=n=>!!n&&(n[0]==="invoiceDate"||n[0]==="paymentDate");
 function nextStepBtn(r,c,table){ const n=nextStep(r); if(!n) return `<span class="sub">Done</span>`;
-  if(n[0]==="paymentDate"&&table){ const ps=renParts(r,c); return `<span class="sub">${ps.filter(p=>p.paymentDate).length} of ${ps.length} paid</span>`; }
-  if(n[0]==="paymentDate") return `<div style="display:flex;flex-direction:column;gap:6px;align-items:stretch">${renParts(r,c).filter(p=>!p.paymentDate).map(p=>`<button class="btn sm pri" data-paypart="${h(r.id)}|${p.key}">${p.key==="wp"?"Pay levy + work permit":"Pay Iqama fee"}</button>`).join("")}</div>`;
+  if(isPayStep(n)&&table){ const ps=renParts(r,c); return `<div class="sub">${ps.filter(p=>p.invoiced).length} of ${ps.length} invoiced</div><div class="sub">${ps.filter(p=>p.paymentDate).length} of ${ps.length} paid</div>`; }
+  if(isPayStep(n)) return `<div style="display:flex;flex-direction:column;gap:6px;align-items:stretch">${renParts(r,c).filter(p=>!p.paymentDate).map(p=>`<button class="btn sm pri" data-paypart="${h(r.id)}|${p.key}">${p.invoiced?(p.key==="wp"?"Pay levy + work permit":"Pay Iqama fee"):(p.key==="wp"?"Invoice: levy + work permit":"Invoice: Iqama fee")}</button>`).join("")}</div>`;
   return `<button class="btn sm pri" data-step="${h(r.id)}">${h(n[1])}</button>`; }
-function openPart(id,key){
-  const r=S.renewals.find(x=>x.id===id); if(!r||!r.financeDate) return; const c=renCalc(r); const p=renParts(r,c).find(x=>x.key===key); if(!p) return;
-  const P=PART[key], e=empBy(r.empNo)||{}, t=today(); const loose=r.payments?r.sadadUnassigned:r.sadadNo;
-  const ck=r.checklist||{}; const missing=["insurance","passport","traffic","mudad"].filter(k=>!ck[k]);
-  const L=key==="wp"?[["Expat levy",c.levy],["Work permit fee",c.wpFee]]:[["Iqama fee",c.iqamaFee],["Dependents fee",c.depFee],["Late fine",c.lateFine],["Other",c.otherFees]];
-  openModal(`${r.id} · ${P.t} · ${P.ar}`,`<div class="sub"><b>${h(e.nameEn||e.nameAr||r.empNo)}</b> · ${h(P.via)}</div>
-   <div class="calc">${L.filter(([,v],i)=>!i||v).map(([l,v])=>`<div><span>${h(l)}</span><b>${money(v)}</b></div>`).join("")}<div><span>Amount to pay</span><b>${money(p.amount)}</b></div></div>
+/* Cycle for each payment: 1 invoice (number, date, cost centre, attached file) -> 2 payment. The server enforces the same order. */
+const GOV_TYPES={"application/pdf":"pdf","image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
+function costCentres(){ const s=new Set(); S.contracts.forEach(c=>{ const v=c.costCentre||c.branch; if(v) s.add(v); }); S.employees.forEach(e=>{ const v=E.costCentre(e); if(v) s.add(v); }); return [...s].sort((a,b)=>a.localeCompare(b,"ar")); }
+function fileProblem(f){ return !GOV_TYPES[f.type]?"Use a PDF, JPG, PNG or WebP file.":f.size>10485760?"The file is larger than 10 MB.":""; }
+async function uploadGov(id,tag,f){
+  if(!sb) throw new Error("Sign in on the live site to attach files.");
+  const path=`${safeId(id)}/${tag}-${Date.now()}-${Math.random().toString(36).slice(2,8)}.${GOV_TYPES[f.type]}`;
+  const {error}=await sb.storage.from("gov-invoices").upload(path,f,{contentType:f.type,upsert:false}); if(error) throw new Error(error.message||"Upload failed"); return path;
+}
+async function viewGov(path){
+  const w=window.open("","_blank"); if(w) w.opener=null;
+  try{ const {data,error}=await sb.storage.from("gov-invoices").createSignedUrl(path,120); if(error) throw error; if(w) w.location.href=data.signedUrl; else location.href=data.signedUrl; }
+  catch(e){ if(w) w.close(); toast("The file could not be opened: "+((e&&e.message)||e)); }
+}
+async function savePart(id,key,val,msg){
+  const cur=S.renewals.find(x=>x.id===id); if(!cur) return; if(cur.completedDate){ toast("This renewal is already completed."); return; }
+  const o=E.setRenewalPart(cur,key,val,renCalc(cur)); delete o._id;
+  try{ await put("renewals",id,o); closeModal(); toast(msg); }catch(e){ toast((e&&e.message)||"Not saved. Try again."); }
+}
+function partHead(r,c,p){ const e=empBy(r.empNo)||{}, P=PART[p.key];
+  const L=p.key==="wp"?[["Expat levy",c.levy],["Work permit fee",c.wpFee]]:[["Iqama fee",c.iqamaFee],["Dependents fee",c.depFee],["Late fine",c.lateFine],["Other",c.otherFees]];
+  return `<div class="sub"><b>${h(e.nameEn||e.nameAr||r.empNo)}</b> · ${h(P.via)}</div>
+   <div class="steps"><div class="step ${p.invoiced?"done":"cur"}"><b>1. Invoice issued</b>${p.sadadDate?fd(p.sadadDate):"—"}</div><div class="step ${p.paymentDate?"done":p.invoiced?"cur":""}"><b>2. Payment</b>${p.paymentDate?fd(p.paymentDate):"—"}</div></div>
+   <div class="calc">${L.filter(([,v],i)=>!i||v).map(([l,v])=>`<div><span>${h(l)}</span><b>${money(v)}</b></div>`).join("")}<div><span>Amount to pay</span><b>${money(p.amount)}</b></div></div>`; }
+function openPart(id,key,mode){
+  const r=S.renewals.find(x=>x.id===id); if(!r||!r.financeDate) return; const c=renCalc(r); const p=renParts(r,c).find(x=>x.key===key); if(!p||key==="all") return;
+  return p.invoiced&&mode!=="inv"?openPay(r,c,p):openInvoice(r,c,p);
+}
+function openInvoice(r,c,p){
+  const key=p.key,P=PART[key],t=today(),e=empBy(r.empNo)||{},id=r.id; const loose=r.payments?r.sadadUnassigned:r.sadadNo;
+  openModal(`${id} · ${P.t} · ${P.ar}`,`${partHead(r,c,p)}
    ${loose&&!p.sadadNo?`<div class="warnbox">This request already has a SADAD bill number: <b class="mono">${h(loose)}</b>. Does it belong to this payment? <button type="button" class="btn sm" id="pp_use">Use it here</button></div>`:""}
-   <div class="fgrid"><div class="field"><label for="pp_no">SADAD bill number<span class="ar">رقم فاتورة سداد</span></label><input id="pp_no" inputmode="numeric" value="${h(p.sadadNo)}"></div>
-    <div class="field"><label for="pp_date">Payment date<span class="ar">تاريخ السداد</span></label><input id="pp_date" type="date" max="${t}" value="${h(p.paymentDate)}"><div class="sub">Leave empty if it is not paid yet.</div></div>
-    <div class="field"><label for="pp_ref">Bank reference<span class="ar">مرجع الدفع</span></label><input id="pp_ref" value="${h(p.paymentRef)}"></div></div>
-   ${missing.length?`<div class="warnbox">The checklist is incomplete: ${missing.join(", ")}. Jawazat or Qiwa may reject the renewal until these are cleared.</div>`:""}`,
-   [{label:"Save",cls:"pri",fn:async()=>{ const no=$("#pp_no").value.trim(), d=$("#pp_date").value, ref=$("#pp_ref").value.trim();
-     if(!no){ toast("Enter the SADAD bill number."); return; } if(d&&d>t){ toast("The payment date can't be in the future."); return; }
-     const cur=S.renewals.find(x=>x.id===id)||r; if(cur.completedDate){ toast("This renewal is already completed."); return; }
-     const other=((cur.payments||{})[key==="wp"?"iqama":"wp"]||{}).sadadNo; if(other&&other===no){ toast("This bill number is already used for the other payment."); return; }
-     const o=E.setRenewalPart(cur,key,{sadadNo:no,sadadDate:p.sadadDate||t,paymentDate:d,paymentRef:ref},renCalc(cur)||c); delete o._id;
-     await put("renewals",id,o); closeModal(); toast(d?`${id}: ${P.t} paid`:`${id}: SADAD bill saved`); }}]);
+   <div class="fgrid"><div class="field"><label for="pp_no">Invoice / SADAD number *</label><input id="pp_no" inputmode="numeric" value="${h(p.sadadNo)}"></div>
+    <div class="field"><label for="pp_idate">Invoice date *</label><input id="pp_idate" type="date" max="${t}" value="${h(p.sadadDate||t)}"></div>
+    <div class="field"><label for="pp_cc">Cost centre *</label><input id="pp_cc" list="pp_ccl" value="${h(p.costCentre||E.costCentre(e))}"><datalist id="pp_ccl">${costCentres().map(x=>`<option value="${h(x)}"></option>`).join("")}</datalist></div>
+    <div class="field"><label for="pp_file">Invoice attachment *</label><input id="pp_file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"><div class="sub">${p.invoicePath?`<span>Attached:</span> <button type="button" class="btn sm" data-govfile="${h(p.invoicePath)}">View invoice</button>`:"PDF or photo, up to 10 MB."}</div></div></div>`,
+   [{label:"Save invoice",cls:"pri",fn:async()=>{ const no=$("#pp_no").value.trim(),d=$("#pp_idate").value,cc=$("#pp_cc").value.trim(),f=$("#pp_file").files[0];
+     if(!no){ toast("Enter the invoice number."); return; } if(!d||d>t){ toast("Enter an invoice date that is not in the future."); return; }
+     if(p.paymentDate&&p.paymentDate<d){ toast("The payment date is before the invoice date."); return; }
+     if(!cc){ toast("Choose the cost centre."); return; } if(!f&&!p.invoicePath){ toast("Attach the invoice. It is mandatory."); return; }
+     if(f&&fileProblem(f)){ toast(fileProblem(f)); return; }
+     const cur=S.renewals.find(x=>x.id===id)||r; const other=((cur.payments||{})[key==="wp"?"iqama":"wp"]||{}).sadadNo; if(other&&other===no){ toast("This invoice number is already used for the other payment."); return; }
+     const val={sadadNo:no,sadadDate:d,costCentre:cc};
+     if(f){ toast("Uploading the invoice…"); try{ val.invoicePath=await uploadGov(id,key+"-invoice",f); val.invoiceName=f.name; }catch(x){ toast("The invoice was not uploaded: "+x.message); return; } }
+     await savePart(id,key,val,`${id}: invoice saved`); }}]);
   const u=$("#pp_use"); if(u) u.addEventListener("click",()=>{ $("#pp_no").value=loose; });
+}
+function openPay(r,c,p){
+  const key=p.key,P=PART[key],t=today(),id=r.id; const ck=r.checklist||{}; const missing=["insurance","passport","traffic","mudad"].filter(k=>!ck[k]);
+  openModal(`${id} · ${P.t} · ${P.ar}`,`${partHead(r,c,p)}
+   <div class="row" style="gap:10px;align-items:center"><span class="sub">Invoice / SADAD number</span> <b class="mono">${h(p.sadadNo)}</b>${p.invoicePath?`<button type="button" class="btn sm" data-govfile="${h(p.invoicePath)}">View invoice</button>`:""}<span class="sub">${h(p.costCentre)}</span></div>
+   <div class="fgrid"><div class="field"><label for="pp_date">Payment date *</label><input id="pp_date" type="date" min="${h(p.sadadDate)}" max="${t}" value="${h(p.paymentDate||t)}"></div>
+    <div class="field"><label for="pp_ref">Bank reference</label><input id="pp_ref" value="${h(p.paymentRef)}"></div>
+    <div class="field"><label for="pp_file">Payment receipt (optional)</label><input id="pp_file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"></div></div>
+   ${missing.length?`<div class="warnbox">The checklist is incomplete: ${missing.join(", ")}. Jawazat or Qiwa may reject the renewal until these are cleared.</div>`:""}`,
+   [p.paymentDate?{label:"Undo payment",cls:"danger",fn:()=>savePart(id,key,{paymentDate:"",paymentRef:"",receiptPath:"",receiptName:""},`${id}: payment removed`)}:null,
+    {label:"Confirm payment",cls:"pri",fn:async()=>{ const d=$("#pp_date").value,f=$("#pp_file").files[0];
+     if(!d){ toast("Enter the payment date."); return; } if(d>t){ toast("The payment date can't be in the future."); return; } if(d<p.sadadDate){ toast("The payment date is before the invoice date."); return; }
+     if(f&&fileProblem(f)){ toast(fileProblem(f)); return; }
+     const val={paymentDate:d,paymentRef:$("#pp_ref").value.trim()};
+     if(f){ toast("Uploading the receipt…"); try{ val.receiptPath=await uploadGov(id,key+"-receipt",f); val.receiptName=f.name; }catch(x){ toast("The receipt was not uploaded: "+x.message); return; } }
+     await savePart(id,key,val,`${id}: payment recorded`); }}].filter(Boolean));
 }
 
 function openRenewal(id,empNo){
@@ -1233,10 +1277,10 @@ function openRenewal(id,empNo){
    </div><div id="r_autochk" class="sub" style="margin-top:6px"></div></div>
    <div class="calc" id="r_calc"></div>
    ${r0?`<div><div class="sub" style="margin-bottom:6px">Workflow · مراحل الطلب</div><div class="steps">${[["requestDate","Requested"],...STEPS].map(([k,l])=>`<div class="step ${r0[k]?"done":(nextStep(r0)&&nextStep(r0)[0]===k?"cur":"")}"><b>${h(l)}</b>${fd(r0[k])}</div>`).join("")}</div></div>
-   ${r0.financeDate?`<div><div class="sub" style="margin-bottom:6px">Payments · المدفوعات</div><div class="tbl-wrap"><table><tbody>${renParts(r0).map(p=>`<tr><td><b>${h(PART[p.key].t)}</b><div class="sub">${h(PART[p.key].ar)}</div></td><td class="n">${money(p.amount)}</td><td class="mono">${h(p.sadadNo||"—")}</td><td>${p.paymentDate?`<span class="pill p-green">Paid</span><div class="sub">${fd(p.paymentDate)}${p.paymentRef?" · "+h(p.paymentRef):""}</div>`:p.sadadNo?`<span class="pill p-amber">Bill issued</span>`:`<span class="pill p-grey">No bill yet</span>`}</td><td>${p.key==="all"||r0.completedDate?"":`<button type="button" class="btn sm ${p.paymentDate?"":"pri"}" data-paypart="${h(r0.id)}|${p.key}">${p.paymentDate?"Edit":"Record payment"}</button>`}</td></tr>`).join("")}</tbody></table></div></div>`:""}`:""}`;
+   ${r0.financeDate?`<div><div class="sub" style="margin-bottom:6px">Payments · المدفوعات</div><div class="tbl-wrap"><table><tbody>${renParts(r0).map(p=>`<tr><td><b>${h(PART[p.key].t)}</b>${p.costCentre?`<div class="sub">${h(p.costCentre)}</div>`:""}</td><td class="n">${money(p.amount)}</td><td class="mono">${h(p.sadadNo||"—")}${p.sadadDate?`<div class="sub">${fd(p.sadadDate)}</div>`:""}</td><td>${p.invoicePath?`<button type="button" class="btn sm" data-govfile="${h(p.invoicePath)}">View invoice</button>`:""} ${p.receiptPath?`<button type="button" class="btn sm" data-govfile="${h(p.receiptPath)}">View receipt</button>`:""}</td><td>${p.paymentDate?`<span class="pill p-green">Paid</span><div class="sub">${fd(p.paymentDate)}${p.paymentRef?" · "+h(p.paymentRef):""}</div>`:p.invoiced?`<span class="pill p-amber">Invoice issued</span>`:`<span class="pill p-grey">No invoice yet</span>`}</td><td>${p.key==="all"||r0.completedDate?"":`<div style="display:flex;gap:6px">${p.invoiced?`<button type="button" class="btn sm" data-paypart="${h(r0.id)}|${p.key}|inv">Edit invoice</button>`:""}<button type="button" class="btn sm ${p.paymentDate?"":"pri"}" data-paypart="${h(r0.id)}|${p.key}">${p.paymentDate?"Edit payment":p.invoiced?"Pay":"Add invoice"}</button></div>`}</td></tr>`).join("")}</tbody></table></div></div>`:""}`:""}`;
   const btns=[
     r0&&!paidAny?{label:"Delete",cls:"danger",fn:()=>confirmBox(`Delete renewal ${r0.id}?`,async()=>{await del("renewals",r0.id);closeModal();toast("Renewal deleted");})}:null,
-    r0&&nextStep(r0)&&nextStep(r0)[0]!=="paymentDate"?{label:nextStep(r0)[1],fn:()=>{closeModal();openStep(r0.id);}}:null,
+    r0&&nextStep(r0)&&!isPayStep(nextStep(r0))?{label:nextStep(r0)[1],fn:()=>{closeModal();openStep(r0.id);}}:null,
     {label:isNew?"Submit request":"Save",cls:"pri",fn:async()=>{
       const o=readRenewalForm(r); if(!o.empNo){toast("Select an employee.");return;} if(!o.oldExpiry){toast("Enter the current Iqama expiry date.");return;}
       if(isNew){ await withNumberLock(async()=>{ o.id=nextId("REN-",S.renewals); await put("renewals",o.id,o); }); toast(`Request ${o.id} created`); }
@@ -1264,7 +1308,7 @@ function readRenewalForm(r){
   delete o._id; return o;
 }
 function openStep(id){
-  const r=S.renewals.find(x=>x.id===id); const n=nextStep(r); if(!n||n[0]==="paymentDate") return; const t=today();
+  const r=S.renewals.find(x=>x.id===id); const n=nextStep(r); if(!n||isPayStep(n)) return; const t=today();
   const ck=r.checklist||{}; const missing=["insurance","passport","traffic","mudad"].filter(k=>!ck[k]);
   let body=`<div class="fgrid"><div class="field"><label for="s_date">Date<span class="ar">التاريخ</span></label><input id="s_date" type="date" value="${t}"></div>`;
   body+=`</div>`;
@@ -1274,7 +1318,7 @@ function openStep(id){
     const d=$("#s_date").value; if(!d){toast("Enter a date.");return;}
     const o=Object.assign({},r); delete o._id;
     o[n[0]]=d;
-    await put("renewals",r.id,o); closeModal(); toast(`${r.id}: ${n[1]} recorded`);
+    try{ await put("renewals",r.id,o); closeModal(); toast(`${r.id}: ${n[1]} recorded`); }catch(e){ toast((e&&e.message)||"Not saved. Try again."); }
   }}]);
 }
 
@@ -1781,6 +1825,18 @@ function openHrImport(){
 }
 
 /* ---------- amortization ---------- */
+/* monthly amortization by cost centre: one block per centre, one line per expense account */
+function ccPanel(cat){
+  const st=settings(), t=today(); let a={months:[],centres:[],totals:[]};
+  const src=stateP(); if(cat==="Iqama") src.contracts=[]; else if(cat!=="All"){ src.renewals=[]; src.contracts=src.contracts.filter(c=>(c.category||"Other")===cat); }
+  try{ a=E.amortByCostCentre(src,st,S.ui.amFrom,S.ui.amN,t); }catch(e){ console.error(e); }
+  const mlab=m=>new Date(m+"T00:00:00Z").toLocaleString("en-US",{month:"short",year:"2-digit",timeZone:"UTC"}), acc=k=>st.accounts[k]||k, nm=c=>c.name?h(c.name):"<span>No cost centre</span>";
+  const sum=v=>Math.round(v.reduce((x,y)=>x+y,0)*100)/100;
+  return `<div class="panel" style="margin-bottom:16px;padding:0"><h2 style="padding:16px 16px 0">Monthly amortization by cost centre <small>الإطفاء الشهري حسب مركز التكلفة</small><span class="spacer"></span><button class="btn sm" data-nav="journal">Open journal entries</button></h2>
+   ${a.centres.length?`<div class="tbl-wrap" style="border:0"><table><thead><tr><th>Cost centre / account</th>${a.months.map(m=>`<th class="n">${mlab(m)}</th>`).join("")}<th class="n">Period total</th><th class="n">Prepaid balance</th></tr></thead><tbody>
+   ${a.centres.map(c=>`<tr><td><b>${nm(c)}</b></td>${c.byMonth.map(v=>`<td class="n"><b>${v?money(v):"—"}</b></td>`).join("")}<td class="n"><b>${money(c.total)}</b></td><td class="n"><b>${money(c.balance)}</b></td></tr>${Object.keys(c.byAccount).map(k=>`<tr><td class="sub" style="padding-inline-start:28px">${h(acc(k))}</td>${c.byAccount[k].map(v=>`<td class="n sub">${v?money(v):"—"}</td>`).join("")}<td class="n sub">${money(sum(c.byAccount[k]))}</td><td></td></tr>`).join("")}`).join("")}
+   </tbody><tfoot><tr><td>Monthly total</td>${a.totals.map(v=>`<td class="n">${money(v)}</td>`).join("")}<td class="n">${money(sum(a.totals))}</td><td class="n">${money(sum(a.centres.map(c=>c.balance)))}</td></tr></tfoot></table></div>`:`<div class="empty"><b>Nothing to amortize yet</b>Only paid items appear here: record a renewal payment or a rent installment payment.</div>`}</div>`;
+}
 function vAmort(){
   const st=settings(), t=today(); S.ui.amFrom=S.ui.amFrom||(t.slice(0,4)+"-01-01"); S.ui.rfMonth=S.ui.rfMonth||E.monthStart(t);
   let sch={months:[],rows:[],totals:[],byAccount:{}}; try{ sch=E.amortSchedule(stateP(),st,S.ui.amFrom,S.ui.amN,t); }catch(e){ console.error(e); }
@@ -1795,6 +1851,7 @@ function vAmort(){
     <div class="field" style="width:auto"><label for="amN">Months</label><select id="amN" class="sel">${[12,24,36].map(n=>`<option ${S.ui.amN===n?"selected":""}>${n}</option>`).join("")}</select></div>
     <div class="chips" style="margin:18px 0 0">${["All","Iqama","Branch Rent","Medical Insurance","Other"].map(c=>`<button class="chip" data-amcat="${h(c)}" aria-pressed="${cat===c}">${h(c)}</button>`).join("")}</div>
     <span class="spacer"></span><button class="btn" data-act="exportAmort" style="margin-top:18px">Export to Excel</button></div>
+  ${ccPanel(cat)}
   <div class="panel" style="margin-bottom:16px"><h2>Monthly amortization expense <small>مصروف الإطفاء الشهري</small></h2>
    ${stackedBars(sch.months,amSeries(sch,cat,rows),"Monthly amortization expense by account")}</div>
   <div class="panel" style="margin-bottom:16px"><h2>Prepaid balance at month end <small>رصيد المدفوع مقدماً</small></h2>
@@ -1812,7 +1869,7 @@ function vAmort(){
     <div class="sub" style="margin-top:6px">The first 6 months of the range are shown. The full grid is below.</div></div>
   </div>
   <div class="panel" style="padding:0"><div class="tbl-wrap" style="border:0"><table><thead><tr><th>Item</th><th>Paid</th><th>Period covered</th><th class="n">Amount</th>${sch.months.map(m=>`<th class="n">${mlab(m)}</th>`).join("")}<th class="n">Amortized to date</th><th class="n">Balance</th></tr></thead><tbody>
-   ${rows.map(r=>`<tr><td>${h(r.item.label)}<div class="sub">${h(r.item.category||"")}</div></td><td>${fd(r.item.paidDate)}</td><td>${fd(r.item.start)} → ${fd(r.item.end)}</td><td class="n">${money(r.item.amount)}</td>${r.byMonth.map(v=>`<td class="n">${v?money(v):"—"}</td>`).join("")}<td class="n">${money(r.totalToDate)}</td><td class="n"><b>${money(r.balance)}</b></td></tr>`).join("")}
+   ${rows.map(r=>`<tr><td>${h(r.item.label)}<div class="sub">${h(r.item.category||"")}${r.item.costCentre?" · "+h(r.item.costCentre):""}</div></td><td>${fd(r.item.paidDate)}</td><td>${fd(r.item.start)} → ${fd(r.item.end)}</td><td class="n">${money(r.item.amount)}</td>${r.byMonth.map(v=>`<td class="n">${v?money(v):"—"}</td>`).join("")}<td class="n">${money(r.totalToDate)}</td><td class="n"><b>${money(r.balance)}</b></td></tr>`).join("")}
    </tbody><tfoot><tr><td colspan="4">Monthly total</td>${colTot.map(v=>`<td class="n">${money(v)}</td>`).join("")}<td class="n">${money(rows.reduce((a,r)=>a+(r.totalToDate||0),0))}</td><td class="n">${money(rows.reduce((a,r)=>a+(r.balance||0),0))}</td></tr></tfoot></table>
    ${rows.length?"":`<div class="empty"><b>Nothing to amortize yet</b>Only paid items appear here: record a renewal payment or a rent installment payment.</div>`}</div></div>`;
 }
@@ -1844,6 +1901,15 @@ function fullJournal(month){
       if(emps.length){ const prev=H.eosbProvision(emps,E.addDays(month,-1),hrCfg()), cur=H.eosbProvision(emps,E.monthEnd(month),hrCfg()); const ej=H.eosbJournal(prev,cur,month,hrCfg()); if(ej&&ej.entries) j.entries=j.entries.concat(ej.entries); } } }catch(e){ console.error(e); }
   return j;
 }
+/* the month's amortization journal summarised: cost centre x expense account */
+function ccJournal(){
+  const st=settings(); let a; try{ a=E.amortByCostCentre(stateP(),st,S.ui.jeMonth,1,today()); }catch(e){ console.error(e); return ""; }
+  const cs=a.centres.filter(c=>Math.abs(c.total)>0.004); if(!cs.length) return ""; const ks=[...new Set(cs.flatMap(c=>Object.keys(c.byAccount)))];
+  return `<div class="panel" style="margin-bottom:16px"><h2>Amortization this month by cost centre <small>إطفاء الشهر حسب مركز التكلفة</small></h2><div class="tbl-wrap"><table><thead><tr><th>Cost centre</th>${ks.map(k=>`<th class="n">${h(st.accounts[k]||k)}</th>`).join("")}<th class="n">Total</th></tr></thead><tbody>
+   ${cs.map(c=>`<tr><td>${c.name?h(c.name):"<span>No cost centre</span>"}</td>${ks.map(k=>`<td class="n">${c.byAccount[k]?money(c.byAccount[k][0]):"—"}</td>`).join("")}<td class="n"><b>${money(c.total)}</b></td></tr>`).join("")}
+   </tbody><tfoot><tr><td>Total</td>${ks.map(k=>`<td class="n">${money(cs.reduce((x,c)=>x+(c.byAccount[k]?c.byAccount[k][0]:0),0))}</td>`).join("")}<td class="n">${money(a.totals[0])}</td></tr></tfoot></table></div>
+   ${cs.some(c=>!c.name)?`<div class="warnbox" style="margin-top:10px">Some amounts have no cost centre. Add it on the employee or contract so the QuickBooks class is filled.</div>`:""}</div>`;
+}
 function vJournal(){
   const st=settings(), t=today(); S.ui.jeMonth=S.ui.jeMonth||E.monthStart(t);
   let j={entries:[],balanced:true}; try{ j=fullJournal(S.ui.jeMonth); }catch(e){ console.error(e); }
@@ -1852,8 +1918,9 @@ function vJournal(){
    <span class="pill ${j.balanced?"p-green":"p-red"}" style="margin-top:18px">${j.balanced?"Balanced":"Not balanced"} · Dr ${money(tot.d)} / Cr ${money(tot.c)}</span>
    <span class="spacer"></span><button class="btn" data-act="copyCSV" style="margin-top:18px">Copy CSV</button><button class="btn pri" data-act="dlCSV" style="margin-top:18px">Download QuickBooks CSV</button></div>
   <div class="panel" style="margin-bottom:16px"><div class="sub prose">QuickBooks Online: <b>Settings ⚙ → Import data → Journal entries</b> and upload the CSV. The account names must match your Chart of Accounts exactly; you can change them under Fees & Settings. QuickBooks Desktop: post each entry with <b>Company → Make General Journal Entries</b>.</div></div>
+  ${ccJournal()}
   ${j.entries.length?`<div class="stack">${j.entries.map(e=>`<div class="panel"><h2><span class="mono">${h(e.jeNo)}</span> <small>${fd(e.date)}</small><span class="spacer"></span><span class="sub">${h(e.memo)}</span></h2>
-   <div class="tbl-wrap"><table><thead><tr><th>Account</th><th>Description</th><th>Class / Branch</th><th class="n">Debit</th><th class="n">Credit</th></tr></thead><tbody>
+   <div class="tbl-wrap"><table><thead><tr><th>Account</th><th>Description</th><th>Cost centre (Class)</th><th class="n">Debit</th><th class="n">Credit</th></tr></thead><tbody>
    ${e.lines.map(l=>`<tr><td>${h(l.account)}</td><td class="sub">${h(l.memo||"")}</td><td>${h(l.cls||"")}</td><td class="n">${l.debit?money(l.debit):""}</td><td class="n">${l.credit?money(l.credit):""}</td></tr>`).join("")}
    </tbody><tfoot><tr><td colspan="3">Total</td><td class="n">${money(e.lines.reduce((a,l)=>a+(+l.debit||0),0))}</td><td class="n">${money(e.lines.reduce((a,l)=>a+(+l.credit||0),0))}</td></tr></tfoot></table></div></div>`).join("")}</div>`
   :`<div class="panel"><div class="empty"><b>No entries for this month</b>Entries appear once renewals, visas or rent installments are paid, or a prepaid item amortizes in the month.</div></div>`}`;
@@ -1890,7 +1957,7 @@ function vGuide(){
    <li><b>Request.</b> HR opens a renewal request (3, 6, 9 or 12 months). The fees are calculated automatically: Iqama, expat levy, work permit, dependents and any late fine.</li>
    <li><b>Checklist.</b> Valid CCHI medical insurance, a valid passport, traffic violations paid, and Qiwa/Mudad wage protection compliance.</li>
    <li><b>HR approval → Finance approval.</b></li>
-   <li><b>Two payments.</b> Levy + work permit is paid through Qiwa, and the Iqama fee through Jawazat. Record the SADAD number, date and bank reference of each one. The request moves to Paid only when both are paid.</li>
+   <li><b>Two payments.</b> Levy + work permit is paid through Qiwa, and the Iqama fee through Jawazat. For each one: first save the invoice (number, date, cost centre and the attached file, which is mandatory), then confirm the payment. The request moves to Paid only when both are paid.</li>
    <li><b>Accounting.</b> Each payment is booked on its own date. The company-borne fees become a prepaid asset. Fines and other fees are expensed. A dependents fee paid by the employee goes to employee receivable.</li>
    <li><b>Renewed.</b> Once Muqeem/Absher shows the new expiry, mark the request renewed. The employee's expiry updates and the next cycle starts.</li>
    <li><b>Month end.</b> Monthly Amortization shows the expense per month. Journal Entries builds the QuickBooks import file and the roll-forward agrees the prepaid balance.</li>
@@ -1924,7 +1991,7 @@ function openImport(){
     try{ const wb=IO.readWorkbook(await f.arrayBuffer()); importStep2(wb); }catch(e){ $("#imp_area").innerHTML=`<div class="warnbox">This file could not be read: ${h(e.message||e)}</div>`; }
   });
 }
-const IMP_FIELDS=["empNo","nameEn","nameAr","nationality","jobTitle","department","branch","iqamaNo","iqamaExpiry","passportNo","passportExpiry","insuranceExpiry","dependents","depPayer","status","phone","email","levyExempt","notes"];
+const IMP_FIELDS=["empNo","nameEn","nameAr","nationality","jobTitle","department","branch","costCentre","iqamaNo","iqamaExpiry","passportNo","passportExpiry","insuranceExpiry","dependents","depPayer","status","phone","email","levyExempt","notes"];
 function importStep2(wb){
   let si=0;
   const draw=()=>{
@@ -1966,7 +2033,7 @@ async function saveFile(filename,data){
   if(!dl){ try{ const blob=data instanceof Blob?data:new Blob([data]); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=filename; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000); toast("File downloaded"); }catch(e){ toast("Download failed: "+e.message); } return; }
   try{ await dl.save({filename,data}); toast("File ready"); }catch(e){ if(e&&e.code!=="declined") toast("Download failed: "+(e.message||e.code)); }
 }
-function partCols(r,c){ const o={}; if(c&&c.components) E.renewalParts(r,c).forEach(p=>{ if(p.key!=="all"){ o[p.key+"Amount"]=p.amount; o[p.key+"Sadad"]=p.sadadNo; o[p.key+"PaymentDate"]=p.paymentDate; o[p.key+"Ref"]=p.paymentRef; } }); return o; }
+function partCols(r,c){ const o={}; if(c&&c.components) E.renewalParts(r,c).forEach(p=>{ if(p.key!=="all"){ o[p.key+"Amount"]=p.amount; o[p.key+"Sadad"]=p.sadadNo; o[p.key+"PaymentDate"]=p.paymentDate; o[p.key+"Ref"]=p.paymentRef; o[p.key+"InvoiceDate"]=p.sadadDate; o[p.key+"CostCentre"]=p.costCentre; } }); return o; }
 function exportAll(){
   const st=settings(), t=today();
   const emp=S.employees.map(e=>{ const eff=E.effectiveExpiry(e,S.renewals); return Object.assign({},e,{effectiveExpiry:eff,hijri:hj(eff),daysLeft:eff?E.daysBetween(t,eff):""}); });
@@ -1975,12 +2042,15 @@ function exportAll(){
   const inst=[]; S.contracts.forEach(c=>(c.installments||[]).forEach(i=>inst.push(Object.assign({contract:c.id,category:c.category,branch:c.branch,vendor:c.vendor,refNo:c.refNo},i))));
   const sch=E.amortSchedule(stateP(),st,S.ui.amFrom||(t.slice(0,4)+"-01-01"),S.ui.amN||12,t);
   const am=sch.rows.map(r=>{ const o={item:r.item.label,category:r.item.category,paid:r.item.paidDate,start:r.item.start,end:r.item.end,amount:r.item.amount}; sch.months.forEach((m,i)=>o[m.slice(0,7)]=r.byMonth[i]); o.toDate=r.totalToDate; o.balance=r.balance; return o; });
+  const ccA=E.amortByCostCentre(stateP(),st,S.ui.amFrom||(t.slice(0,4)+"-01-01"),S.ui.amN||12,t), ccRows=[];
+  ccA.centres.forEach(c=>Object.keys(c.byAccount).forEach(k=>{ const o={costCentre:c.name||"No cost centre",account:st.accounts[k]||k,total:0}; ccA.months.forEach((m,i)=>{ o[m.slice(0,7)]=c.byAccount[k][i]; o.total=Math.round((o.total+c.byAccount[k][i])*100)/100; }); ccRows.push(o); }));
   const cols=(keys,types)=>keys.map(k=>({key:k,header:k,type:(types||{})[k]||(/Date$|Expiry$|^start$|^end$|^paid$|returnBefore|effectiveExpiry/.test(k)?"date":"text")}));
   const buf=IO.exportWorkbook([
-    {name:"Employees",rows:emp,columns:cols(["empNo","nameEn","nameAr","nationality","jobTitle","department","branch","iqamaNo","iqamaExpiry","effectiveExpiry","hijri","daysLeft","passportNo","passportExpiry","insuranceExpiry","dependents","depPayer","status","levyExempt","phone","email","notes"],{daysLeft:"number",dependents:"number"})},
-    {name:"Iqama Renewals",rows:ren,columns:cols(["id","empNo","requestDate","months","oldExpiry","coverageStart","newExpiry","iqamaFee","levy","wpFee","depFee","lateFine","otherFees","total","companyPrepaid","employeeRecoverable","status","hrDate","financeDate","wpAmount","wpSadad","wpPaymentDate","wpRef","iqamaAmount","iqamaSadad","iqamaPaymentDate","iqamaRef","sadadNo","paymentDate","paymentRef","completedDate"],{wpAmount:"money",iqamaAmount:"money",iqamaFee:"money",levy:"money",wpFee:"money",depFee:"money",lateFine:"money",otherFees:"money",total:"money",companyPrepaid:"money",employeeRecoverable:"money",months:"number",hrDate:"date",financeDate:"date",completedDate:"date",oldExpiry:"date",newExpiry:"date",coverageStart:"date"})},
+    {name:"Employees",rows:emp,columns:cols(["empNo","nameEn","nameAr","nationality","jobTitle","department","branch","costCentre","iqamaNo","iqamaExpiry","effectiveExpiry","hijri","daysLeft","passportNo","passportExpiry","insuranceExpiry","dependents","depPayer","status","levyExempt","phone","email","notes"],{daysLeft:"number",dependents:"number"})},
+    {name:"Iqama Renewals",rows:ren,columns:cols(["id","empNo","requestDate","months","oldExpiry","coverageStart","newExpiry","iqamaFee","levy","wpFee","depFee","lateFine","otherFees","total","companyPrepaid","employeeRecoverable","status","hrDate","financeDate","wpCostCentre","wpAmount","wpSadad","wpInvoiceDate","wpPaymentDate","wpRef","iqamaCostCentre","iqamaAmount","iqamaSadad","iqamaInvoiceDate","iqamaPaymentDate","iqamaRef","sadadNo","paymentDate","paymentRef","completedDate"],{wpAmount:"money",iqamaAmount:"money",iqamaFee:"money",levy:"money",wpFee:"money",depFee:"money",lateFine:"money",otherFees:"money",total:"money",companyPrepaid:"money",employeeRecoverable:"money",months:"number",hrDate:"date",financeDate:"date",completedDate:"date",oldExpiry:"date",newExpiry:"date",coverageStart:"date"})},
     {name:"Jawazat",rows:vis,columns:cols(["id","empNo","type","months","fee","payer","requestDate","paymentDate","issueDate","departureDate","returnBefore","returnDate","status","notes"],{fee:"money",months:"number"})},
     {name:"Rent Installments",rows:inst,columns:cols(["contract","category","branch","vendor","refNo","no","periodStart","periodEnd","dueDate","amount","vat","paidDate","paymentRef"],{amount:"money",vat:"money",no:"number",periodStart:"date",periodEnd:"date"})},
+    {name:"Amortization by Cost Centre",rows:ccRows,columns:[...cols(["costCentre","account"]),...sch.months.map(m=>({key:m.slice(0,7),header:m.slice(0,7),type:"money"})),{key:"total",header:"total",type:"money"}]},
     {name:"Amortization",rows:am,columns:[...cols(["item","category","paid","start","end"]),{key:"amount",header:"amount",type:"money"},...sch.months.map(m=>({key:m.slice(0,7),header:m.slice(0,7),type:"money"})),{key:"toDate",header:"amortized to date",type:"money"},{key:"balance",header:"balance",type:"money"}]}
   ]);
   saveFile(`Muqeem-Desk-${t}.xlsx`,buf);
@@ -2040,7 +2110,7 @@ function confirmBox(msg,fn){ openModal("Please confirm",`<p>${h(msg)}</p>`,[{lab
 
 /* ---------- events ---------- */
 document.addEventListener("click",async ev=>{
-  const t=ev.target.closest("[data-nav],[data-act],[data-editemp],[data-renewemp],[data-openren],[data-paypart],[data-step],[data-renfilter],[data-openvisa],[data-visafilter],[data-editcon],[data-lease],[data-lact],[data-profile],[data-loan],[data-letter],[data-leavef],[data-leaveact],[data-eosb],[data-payinst],[data-amcat],[data-alertcat],[data-alertact],[data-goalert],[data-mbtn],[data-close],[data-lang],[data-a],#bellBtn,#ov");
+  const t=ev.target.closest("[data-nav],[data-act],[data-editemp],[data-renewemp],[data-openren],[data-govfile],[data-paypart],[data-step],[data-renfilter],[data-openvisa],[data-visafilter],[data-editcon],[data-lease],[data-lact],[data-profile],[data-loan],[data-letter],[data-leavef],[data-leaveact],[data-eosb],[data-payinst],[data-amcat],[data-alertcat],[data-alertact],[data-goalert],[data-mbtn],[data-close],[data-lang],[data-a],#bellBtn,#ov");
   if(!t) return;
   if(t.id==="ov"){ if(ev.target.id==="ov") closeModal(); return; }
   if(t.id==="bellBtn") return go("alerts");
@@ -2050,7 +2120,8 @@ document.addEventListener("click",async ev=>{
   if(d.close){ closeModal(); if(!d.nav) return; }
   if(d.mbtn!=null){ const b=modalBtns[+d.mbtn]; if(b&&b.fn){ t.disabled=true; try{ await b.fn(); }catch(e){ console.error(e); } finally{ t.disabled=false; } } return; }
   if(d.renewemp){ ev.stopPropagation(); const open=S.renewals.find(r=>r.empNo===d.renewemp&&E.renewalStatus(r)!=="Completed"); return open?openRenewal(open.id):openRenewal(null,d.renewemp); }
-  if(d.paypart){ ev.stopPropagation(); const [i,k]=d.paypart.split("|"); return openPart(i,k); }
+  if(d.paypart){ ev.stopPropagation(); const [i,k,m]=d.paypart.split("|"); return openPart(i,k,m); }
+  if(d.govfile){ ev.stopPropagation(); return viewGov(d.govfile); }
   if(d.step){ ev.stopPropagation(); return openStep(d.step); }
   if(d.payinst){ const [c,n]=d.payinst.split("|"); return payInstallment(c,n); }
   if(d.nav) return go(d.nav);
@@ -2139,4 +2210,4 @@ const AU=window.AttendanceUI?window.AttendanceUI(MQ):null;
 window.__rerender=render; if(window.I18N) I18N.start(); render(); connect();
 })();
 </script>
-<script src="design.js?v=20261219b"></script>
+<script src="design.js?v=20261219c"></script>

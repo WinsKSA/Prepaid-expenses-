@@ -143,6 +143,8 @@
   // r.payments.{wp,iqama} = {sadadNo, sadadDate, paymentDate, paymentRef}. Renewals paid before the split have
   // r.paymentDate only and stay one payment.
   var PART_LABEL = { wp: "Levy + work permit", iqama: "Iqama fee" };
+  var PART_FIELDS = ["sadadNo", "sadadDate", "invoicePath", "invoiceName", "costCentre", "paymentDate", "paymentRef", "receiptPath", "receiptName"];
+  function costCentre(emp) { return (emp && (emp.costCentre || emp.branch || emp.department)) || ""; }
   function anyPart(r, f) { var p = r && r.payments; return !!(p && ((p.wp && p.wp[f]) || (p.iqama && p.iqama[f]))); }
   function renewalParts(r, c) {
     if (r.paymentDate && !r.payments) return [{ key: "all", amount: c.total, prepaid: c.companyPrepaid, employee: c.employeeRecoverable,
@@ -150,8 +152,9 @@
       sadadNo: r.sadadNo || "", sadadDate: r.sadadDate || "", paymentDate: r.paymentDate, paymentRef: r.paymentRef || "" }];
     var mk = function (key, o) {
       var p = (r.payments && r.payments[key]) || {};
-      return Object.assign(o, { key: key, amount: round2(o.prepaid + o.employee + o.fine + o.other),
-        sadadNo: p.sadadNo || "", sadadDate: p.sadadDate || "", paymentDate: p.paymentDate || "", paymentRef: p.paymentRef || "" });
+      PART_FIELDS.forEach(function (f) { o[f] = p[f] || ""; });
+      o.invoiced = !!(p.sadadNo && (p.invoicePath || p.paymentDate));
+      return Object.assign(o, { key: key, amount: round2(o.prepaid + o.employee + o.fine + o.other) });
     };
     return [
       mk("wp", { prepaid: round2(c.levy + c.wpFee), employee: 0, fine: 0, other: 0, split: { levyExp: c.levy, wpExp: c.wpFee } }),
@@ -163,10 +166,14 @@
   function setRenewalPart(r, key, val, c) {
     var o = Object.assign({}, r), old = r.payments || {};
     o.payments = { wp: Object.assign({}, old.wp), iqama: Object.assign({}, old.iqama) };
-    o.payments[key] = { sadadNo: val.sadadNo || "", sadadDate: val.sadadDate || "", paymentDate: val.paymentDate || "", paymentRef: val.paymentRef || "" };
+    var v = Object.assign({}, old[key], val); o.payments[key] = {};
+    PART_FIELDS.forEach(function (f) { if (v[f]) o.payments[key][f] = v[f]; });
     var loose = r.payments ? (r.sadadUnassigned || "") : (r.sadadNo || "");
     o.sadadUnassigned = loose && loose !== o.payments.wp.sadadNo && loose !== o.payments.iqama.sadadNo ? loose : "";
     var parts = renewalParts(o, c), done = parts.length > 0 && parts.every(function (p) { return p.paymentDate; });
+    ["wp", "iqama"].forEach(function (k) { // a part with nothing to pay (levy exempt and no permit fee)
+      if (!parts.some(function (p) { return p.key === k; })) o.payments[k] = { none: true }; else delete o.payments[k].none; });
+    o.invoiceDate = parts.length && parts.every(function (p) { return p.invoiced; }) ? parts.reduce(function (a, p) { return maxISO(a, p.sadadDate); }, "") : "";
     var join = function (f) { return parts.map(function (p) { return p[f]; }).filter(Boolean).join(" / "); };
     o.sadadNo = join("sadadNo") || o.sadadUnassigned;
     o.paymentRef = join("paymentRef");
@@ -349,7 +356,8 @@
           key: "renewal:" + r.id + (p.key === "all" ? "" : ":" + p.key), source: "renewal", refId: r.id,
           label: r.id + " " + (emp.nameEn || r.empNo) + " (" + num(r.months) + "m)" + (p.key === "all" ? "" : " - " + PART_LABEL[p.key]),
           empNo: r.empNo, category: "Iqama Renewal", paidDate: p.paymentDate,
-          start: c.coverageStart, end: c.newExpiry, amount: p.prepaid, split: split, prepaidAccount: "prepaid"
+          start: c.coverageStart, end: c.newExpiry, amount: p.prepaid, split: split, prepaidAccount: "prepaid",
+          costCentre: p.costCentre || costCentre(emp)
         });
       });
     });
@@ -362,7 +370,7 @@
         items.push({
           key: "contract:" + con.id + ":" + i.no, source: "contract", refId: con.id, installmentNo: i.no,
           label: con.id + " " + (con.category || "") + (con.branch ? " - " + con.branch : "") + " #" + i.no,
-          branch: con.branch || "", category: con.category || "Other", paidDate: i.paidDate,
+          branch: con.branch || "", costCentre: con.costCentre || con.branch || "", category: con.category || "Other", paidDate: i.paidDate,
           start: i.periodStart, end: i.periodEnd, amount: amt, split: split, prepaidAccount: PREPAID_OF[ek]
         });
       });
@@ -413,6 +421,28 @@
     });
     return { months: months, rows: rows, totals: totals, byAccount: byAccount };
   }
+  // Monthly amortization by cost centre and expense account (accrual basis). Ties to amortSchedule totals.
+  function amortByCostCentre(state, settings, fromMonth, nMonths, today) {
+    var items = prepaidItems(state, settings, today), months = [], start = monthStart(fromMonth || todayISO()), map = {};
+    for (var i = 0; i < (nMonths || 12); i++) months.push(addMonths(start, i));
+    var zero = function () { return months.map(function () { return 0; }); }, totals = zero();
+    var lastEnd = monthEnd(months[months.length - 1]);
+    items.forEach(function (it) {
+      var cc = it.costCentre || "", c = map[cc] = map[cc] || { name: cc, byAccount: {}, byMonth: zero(), total: 0, balance: 0 };
+      months.forEach(function (m, j) {
+        var sp = monthlyAmortSplit(it, m);
+        Object.keys(sp).forEach(function (k) {
+          if (!sp[k]) return;
+          if (!c.byAccount[k]) c.byAccount[k] = zero();
+          c.byAccount[k][j] = round2(c.byAccount[k][j] + sp[k]); c.byMonth[j] = round2(c.byMonth[j] + sp[k]);
+          totals[j] = round2(totals[j] + sp[k]); c.total = round2(c.total + sp[k]);
+        });
+      });
+      c.balance = round2(c.balance + (it.paidDate <= lastEnd ? it.amount : 0) - cumRecognized(it, lastEnd));
+    });
+    var centres = Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return (a.name === "") - (b.name === "") || b.total - a.total; });
+    return { months: months, centres: centres, totals: totals };
+  }
   function prepaidRollforward(state, settings, monthISO, today) {
     var items = prepaidItems(state, settings, today);
     var ms = monthStart(monthISO), me = monthEnd(monthISO), pe = prevMonthEnd(monthISO);
@@ -458,12 +488,12 @@
       renewalParts(r, c).forEach(function (p) {
         if (!inMonth(p.paymentDate)) return;
         var memo = (p.key === "wp" ? "Levy + work permit " : p.key === "iqama" ? "Iqama fee " : "Iqama renewal ") + r.id + " - " + nm + " (" + num(r.months) + "m)";
-        var L = [];
-        if (p.prepaid) L.push(line("prepaid", p.prepaid, 0, memo));
-        if (p.employee) L.push(line("empRecv", p.employee, 0, "Dependents fee - " + nm));
-        if (p.fine) L.push(line("finesExp", p.fine, 0, "Late renewal fine (offense " + c.offenseNo + ") - " + nm));
-        if (p.other) L.push(line("otherExp", p.other, 0, "Other fees " + r.id + " - " + nm));
-        if (p.amount) L.push(line("bank", 0, p.amount, memo + (p.sadadNo ? " SADAD " + p.sadadNo : "") + (p.paymentRef ? " Ref " + p.paymentRef : "")));
+        var L = [], cc = p.costCentre || costCentre(emp);
+        if (p.prepaid) L.push(line("prepaid", p.prepaid, 0, memo, cc));
+        if (p.employee) L.push(line("empRecv", p.employee, 0, "Dependents fee - " + nm, cc));
+        if (p.fine) L.push(line("finesExp", p.fine, 0, "Late renewal fine (offense " + c.offenseNo + ") - " + nm, cc));
+        if (p.other) L.push(line("otherExp", p.other, 0, "Other fees " + r.id + " - " + nm, cc));
+        if (p.amount) L.push(line("bank", 0, p.amount, memo + (p.sadadNo ? " SADAD " + p.sadadNo : "") + (p.paymentRef ? " Ref " + p.paymentRef : ""), cc));
         if (L.length) raw.push({ date: p.paymentDate, order: 1, memo: memo, lines: L });
       });
     });
@@ -473,7 +503,7 @@
       var emp = emps[v.empNo] || {};
       var memo = v.type + " " + v.id + " - " + v.empNo + (emp.nameEn ? " " + emp.nameEn : "");
       raw.push({ date: v.paymentDate, order: 2, memo: memo, lines: [
-        line(v.payer === "Employee" ? "empRecv" : "visaExp", fee, 0, memo), line("bank", 0, fee, memo)] });
+        line(v.payer === "Employee" ? "empRecv" : "visaExp", fee, 0, memo, costCentre(emp)), line("bank", 0, fee, memo, costCentre(emp))] });
     });
     (state.contracts || []).forEach(function (con) {
       var pk = PREPAID_OF[contractExpKey(con)];
@@ -481,7 +511,7 @@
         if (!inMonth(i.paidDate)) return;
         var memo = (con.category || "Contract") + " " + con.id + " #" + i.no + (con.branch ? " - " + con.branch : "") +
           " (" + i.periodStart + " to " + i.periodEnd + ")";
-        var cls = con.category === "Branch Rent" ? (con.branch || "") : "";
+        var cls = con.costCentre || con.branch || "";
         var amt = round2(num(i.amount)), vat = round2(num(i.vat)), L = [];
         if (amt) L.push(line(pk, amt, 0, memo, cls));
         if (vat) L.push(line("inputVat", vat, 0, "VAT " + memo, cls));
@@ -495,7 +525,7 @@
       var sp = monthlyAmortSplit(it, ms);
       Object.keys(sp).forEach(function (k) {
         if (!sp[k]) return;
-        var grp = k === "rentExp" ? (it.branch || "") : "";
+        var grp = it.costCentre || "";
         byExp[k] = byExp[k] || {};
         byExp[k][grp] = round2((byExp[k][grp] || 0) + sp[k]);
       });
@@ -504,14 +534,14 @@
     EXP_ORDER.forEach(function (k) {
       if (!byExp[k]) return;
       var memo = "Amortization of " + (A[PREPAID_OF[k]] || PREPAID_OF[k]) + " - " + (A[k] || k) + " - " + mLabel;
-      var L = [], tot = 0;
+      var L = [], cr = [];
       Object.keys(byExp[k]).sort().forEach(function (g) {
         var v = byExp[k][g]; if (!v) return;
-        tot = round2(tot + v);
-        L.push(line(k, v > 0 ? v : 0, v < 0 ? -v : 0, k === "rentExp" ? (g || memo) : memo, k === "rentExp" ? g : ""));
+        L.push(line(k, v > 0 ? v : 0, v < 0 ? -v : 0, k === "rentExp" ? (g || memo) : memo + (g ? " - " + g : ""), g));
+        cr.push(line(PREPAID_OF[k], v < 0 ? -v : 0, v > 0 ? v : 0, memo + (g ? " - " + g : ""), g));
       });
-      if (!tot) return;
-      L.push(line(PREPAID_OF[k], tot < 0 ? -tot : 0, tot > 0 ? tot : 0, memo));
+      if (!L.length) return;
+      L = L.concat(cr); // credit prepaid per cost centre too, so each class balance clears in QuickBooks
       raw.push({ date: me, order: 4, memo: memo, lines: L });
     });
     raw.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.order - b.order; });
@@ -737,7 +767,7 @@
     renewalParts: renewalParts, setRenewalPart: setRenewalPart, anyRenewalPart: anyPart,
     calcRenewal: calcRenewal, visaFee: visaFee, buildInstallments: buildInstallments,
     prepaidItems: prepaidItems, cumRecognized: cumRecognized, monthlyAmort: monthlyAmort, monthlyAmortSplit: monthlyAmortSplit,
-    amortSchedule: amortSchedule, prepaidRollforward: prepaidRollforward,
+    amortSchedule: amortSchedule, amortByCostCentre: amortByCostCentre, costCentre: costCentre, prepaidRollforward: prepaidRollforward,
     monthlyJournal: monthlyJournal, journalCSV: journalCSV,
     alerts: alerts, forecast: forecast
   };

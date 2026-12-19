@@ -15,7 +15,7 @@
   var DAY = 86400000;
   var EXCEL_EPOCH = Date.UTC(1899, 11, 30);
 
-  var FIELDS = ['empNo', 'nameEn', 'nameAr', 'nationality', 'jobTitle', 'department', 'iqamaNo', 'iqamaExpiry',
+  var FIELDS = ['empNo', 'nameEn', 'nameAr', 'nationality', 'jobTitle', 'department', 'costCentre', 'iqamaNo', 'iqamaExpiry',
     'passportNo', 'passportExpiry', 'insuranceExpiry', 'dependents', 'depPayer', 'status', 'phone', 'email',
     'levyExempt', 'notes', 'branch'];
 
@@ -69,6 +69,7 @@
     jobTitle: ['job title', 'profession', 'occupation', 'position', 'designation', 'job', 'title', 'trade',
       'iqama profession', 'المهنه', 'المهنة', 'الوظيفه', 'المسمي الوظيفي', 'مهنه الاقامه', 'المهنه في الاقامه'],
     department: ['department', 'dept', 'division', 'section', 'القسم', 'الاداره', 'الادارة', 'قسم'],
+    costCentre: ['cost centre', 'cost center', 'cost centre name', 'cost center name', 'مركز التكلفه', 'مركز التكلفة', 'مركز تكلفه'],
     iqamaNo: ['iqama no', 'iqama number', 'iqama #', 'iqama', 'iqama id', 'residence id', 'resident id',
       'residency no', 'id no', 'id number', 'id #', 'national id', 'id', 'رقم الاقامه', 'رقم الإقامة',
       'رقم الهويه', 'رقم الهوية', 'الاقامه', 'الهويه', 'هويه مقيم', 'رقم هويه مقيم', 'رقم الاقامه/الهويه'],
@@ -400,6 +401,7 @@
         nationality: str(get(row, 'nationality')),
         jobTitle: str(get(row, 'jobTitle')),
         department: str(get(row, 'department')),
+        costCentre: str(get(row, 'costCentre')),
         branch: str(get(row, 'branch')),
         iqamaNo: digits(get(row, 'iqamaNo')),
         iqamaExpiry: parseDate(get(row, 'iqamaExpiry')),
@@ -593,6 +595,7 @@
     { key: 'jobTitle', header: 'Job Title', ar: 'المهنة', type: 'text', width: 18 },
     { key: 'department', header: 'Department', ar: 'القسم', type: 'text', width: 16 },
     { key: 'branch', header: 'Branch', ar: 'الفرع', type: 'text', width: 16 },
+    { key: 'costCentre', header: 'Cost Centre', ar: 'مركز التكلفة', type: 'text', width: 18 },
     { key: 'iqamaNo', header: 'Iqama No', ar: 'رقم الإقامة', type: 'text', width: 14 },
     { key: 'iqamaExpiry', header: 'Iqama Expiry', ar: 'تاريخ انتهاء الإقامة', type: 'date', width: 16 },
     { key: 'passportNo', header: 'Passport No', ar: 'رقم الجواز', type: 'text', width: 14 },

@@ -65,9 +65,37 @@ t('renewal paid in two payments: own dates, own SADAD, balanced books', () => {
   near(bank(E.monthlyJournal(st(r2), S, '2026-12-01', '2027-01-31')) + bank(E.monthlyJournal(st(r2), S, '2027-01-01', '2027-01-31')), c2.total);
   near(E.prepaidItems(st(r2), S, '2027-01-31').reduce((a, i) => a + i.amount, 0), c2.companyPrepaid);
   E.prepaidItems(st(r2), S, '2027-01-31').forEach(i => near(Object.values(i.split).reduce((a, b) => a + b, 0), i.amount));
-  const r3 = E.setRenewalPart(r2, 'iqama', { sadadNo: '999' }, c2); assert.strictEqual(r3.paymentDate, '', 'clearing a date reopens the request');
+  const r3 = E.setRenewalPart(r2, 'iqama', { paymentDate: '' }, c2); assert.strictEqual(r3.paymentDate, '', 'clearing a date reopens the request');
   const old = { id: 'REN-0501', empNo: 'P1', months: 3, oldExpiry: '2026-12-18', paymentDate: '2026-12-19' };
   assert.deepStrictEqual(E.renewalParts(old, calc(old)).map(p => p.key), ['all'], 'old single payments unchanged');
+});
+
+t('cost centres: amortization ties out and the journal carries the class', () => {
+  const mk = (n, o) => Object.assign({ empNo: n, nameEn: n, iqamaExpiry: '2026-12-18', dependents: 0, status: 'Active' }, o);
+  const emps = [mk('C1', { costCentre: 'Cafe A', department: 'X' }), mk('C2', { department: 'Cafe B' }), mk('C3')];
+  let rs = emps.map((e, i) => ({ id: 'REN-060' + i, empNo: e.empNo, months: 3, requestDate: '2026-12-19', oldExpiry: '2026-12-18', hrDate: '2026-12-19', financeDate: '2026-12-19' }));
+  rs = rs.map((r, i) => {
+    const c = E.calcRenewal(r, emps[i], S, rs, '2026-12-20');
+    let o = E.setRenewalPart(r, 'wp', { sadadNo: 'A' + i, sadadDate: '2026-12-19', invoicePath: 'p' }, c);
+    assert.strictEqual(o.invoiceDate, '', 'one invoice is not both'); assert.strictEqual(E.renewalParts(o, c)[0].invoiced, true);
+    o = E.setRenewalPart(o, 'wp', { paymentDate: '2026-12-20' }, c); assert.strictEqual(o.payments.wp.invoicePath, 'p', 'paying keeps the invoice');
+    o = E.setRenewalPart(o, 'iqama', { sadadNo: 'B' + i, sadadDate: '2026-12-19', invoicePath: 'q', costCentre: i === 1 ? 'Moved' : '' }, c);
+    assert.strictEqual(o.invoiceDate, '2026-12-19'); return E.setRenewalPart(o, 'iqama', { paymentDate: '2026-12-20' }, c);
+  });
+  const con = { id: 'L1', category: 'Branch Rent', branch: 'Cafe A', installments: [{ no: 1, amount: 12000, vat: 1800, periodStart: '2026-12-01', periodEnd: '2027-11-30', paidDate: '2026-12-02' }] };
+  const st = { employees: emps, renewals: rs, visas: [], contracts: [con] };
+  const a = E.amortByCostCentre(st, S, '2026-12-01', 12, '2027-12-31'), sch = E.amortSchedule(st, S, '2026-12-01', 12, '2027-12-31');
+  assert.deepStrictEqual(a.centres.map(c => c.name).sort(), ['', 'Cafe A', 'Cafe B', 'Moved']); assert.strictEqual(a.centres[a.centres.length - 1].name, '');
+  a.totals.forEach((v, i) => near(v, sch.totals[i], 'month ' + i));
+  a.months.forEach((m, i) => {
+    const j = E.monthlyJournal(st, S, m, '2027-12-31'); assert.ok(j.balanced);
+    const am = j.entries.filter(e => /^Amortization/.test(e.memo));
+    am.forEach(e => a.centres.forEach(c => near(e.lines.filter(l => l.cls === c.name).reduce((x, l) => x + l.debit - l.credit, 0), 0, 'each cost centre balances')));
+    a.centres.forEach(c => near(am.reduce((x, e) => x + e.lines.filter(l => /Exp$/.test(l.accountKey) && l.cls === c.name).reduce((y, l) => y + l.debit - l.credit, 0), 0), c.byMonth[i], c.name + m));
+  });
+  const r = { id: 'REN-0610', empNo: 'C1', months: 3, oldExpiry: '2026-12-18' };
+  const none = E.setRenewalPart(r, 'iqama', { sadadNo: '1', sadadDate: '2026-12-19', invoicePath: 'x', paymentDate: '2026-12-19' }, E.calcRenewal(r, { levyExempt: true }, Object.assign({}, S, { wpFeeYear: 0 }), [], '2026-12-19'));
+  assert.strictEqual(none.payments.wp.none, true); assert.strictEqual(none.paymentDate, '2026-12-19');
 });
 
 t('late renewals: 500 then 1000 then deport risk', () => {
