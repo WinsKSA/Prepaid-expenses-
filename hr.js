@@ -190,7 +190,7 @@
     cfg = C(cfg); var rows = [], tot = 0;
     (emps || []).forEach(function (e) {
       var h = H(e);
-      if (!isActive(e) || !(num(h.basic) > 0) || !h.hireDate || h.hireDate > asOfISO) return;
+      if (!(isActive(e) || (e && e.status === "Suspended")) || !(num(h.basic) > 0) || !h.hireDate || h.hireDate > asOfISO) return;
       if (h.endDate && h.endDate < asOfISO) return;
       var r = eosb(e, asOfISO, "EMPLOYER_TERMINATION", cfg, leaves);
       rows.push({ empNo: e.empNo, years: r.years, amount: r.full });
@@ -306,6 +306,17 @@
     var r = 0; for (var i = 0; i < s.length; i++) r = (r * 10 + +s[i]) % 97;
     return r === 1;
   }
+  // Suspension days between a and b from the dated status history; unpaid = days x (1 - pay%)
+  function suspension(emp, a, b) {
+    var hs = (emp.statusHistory || []).filter(function (x) { return x && x.date; }), days = 0, unpaid = 0;
+    hs.forEach(function (x, i) {
+      if (x.to !== "Suspended") return;
+      var s = x.date > a ? x.date : a, n = hs[i + 1] ? addDays(hs[i + 1].date, -1) : b, t = n < b ? n : b;
+      if (s > t) return;
+      var d = daysBetween(s, t) + 1; days += d; unpaid += d * (1 - Math.min(100, Math.max(0, num(x.pay))) / 100);
+    });
+    return { days: days, unpaid: unpaid };
+  }
   function payroll(emps, periodISO, data, cfg) {
     cfg = C(cfg); data = data || {};
     var pStart = periodStart(periodISO), pEnd = monthEnd(pStart), ym = pStart.slice(0, 7);
@@ -316,10 +327,17 @@
       if (!h.hireDate || h.hireDate > pEnd) return;
       if (h.endDate && h.endDate < pStart) return;
       var leaverThisMonth = h.endDate && h.endDate >= pStart && h.endDate <= pEnd;
-      if (!isActive(e) && !leaverThisMonth) return;
+      var susp = suspension(e, h.hireDate > pStart ? h.hireDate : pStart, leaverThisMonth ? h.endDate : pEnd);
+      if (e.status === "Suspended" && !(e.statusHistory || []).some(function (x) { return x.to === "Suspended" && x.date; })) {
+        if (num(h.basic) > 0) warn(e.empNo, "SUSPENDED_NO_DATE", empName(e) + ": suspended without a start date; left out. Set the date on the employee status");
+        return;
+      }
+      if (!isActive(e) && !leaverThisMonth && e.status !== "Suspended") return;
       if (num(h.basic) < 0) { warn(e.empNo, "BASIC_NEGATIVE", empName(e) + ": basic salary is negative; excluded"); return; }
       if (!(num(h.basic) > 0)) return;
       var pd = paidDays(e, pStart, pEnd, cfg), f = pd.days / pd.basis;
+      if (susp.unpaid > 5) warn(e.empNo, "SUSPENSION_OVER_5", empName(e) + ": " + round2(susp.unpaid) + " unpaid suspension days this month; check Labor Law Art. 70 (disciplinary limit) and Art. 97 (detention)");
+      if (susp.unpaid && susp.unpaid >= pd.days) return;   // the whole period is unpaid
       var inp = inputs[e.empNo] || {};
       var mBasic = num(h.basic), mHousing = h.housingInKind ? 0 : num(h.housing), mTransport = num(h.transport), mOther = comp(e, "otherAllow");
       var basic = round2(mBasic * f), housing = round2(mHousing * f), transport = round2(mTransport * f), otherAllow = round2(mOther * f);
@@ -341,7 +359,7 @@
         var a = l.from > eS ? l.from : eS, b = to < eE ? to : eE;
         if (a <= b) ul += leaveDays(a, b);
       });
-      ul = Math.min(ul, pd.days);
+      ul = Math.min(ul + susp.unpaid, pd.days);
       var unpaidLeave = round2(ul * dayRate);
       // sick deduction for the period (Art. 117 tiers, rolling window)
       var al = sickAllocation(e, data.leaves, null, cfg), sick = 0, a0 = D(eS) / DAY, a1 = D(eE) / DAY;
@@ -353,7 +371,7 @@
         sickDeduction = round2(fixed - absence - unpaidLeave);
       }
       var loan = 0;
-      forEmp(data.loans, e.empNo).forEach(function (l) { loan += loanInstalment(l, ym); });
+      if (!(leaverThisMonth && h.exit)) forEmp(data.loans, e.empNo).forEach(function (l) { loan += loanInstalment(l, ym); }); // the settlement already deducted the balance
       loan = round2(loan);
       var otherDeduction = round2(inp.otherDeduction);
       var deductions = round2(gosiEe + absence + unpaidLeave + sickDeduction + loan + otherDeduction);
@@ -367,7 +385,7 @@
         warn(e.empNo, "DEDUCTION_CAP", empName(e) + ": deductions exceed " + (num(cfg.deductionCapPct) * 100) + "% of wage (consent needed)");
       if (g.regime === "GCC") warn(e.empNo, "GOSI_GCC", empName(e) + ": GCC GOSI rates are UNCERTAIN; verify");
       lines.push({ empNo: e.empNo, name: empName(e), idNo: (isSaudi(e) ? (e.nationalId || e.iqamaNo) : (e.iqamaNo || e.nationalId)) || "",
-        department: e.department || h.orgUnitId || "", days: pd.days,
+        department: e.department || h.orgUnitId || "", days: pd.days, suspendedDays: susp.days,
         basic: basic, housing: housing, transport: transport, otherAllow: otherAllow, ot: ot, bonus: bonus, gross: gross,
         gosiRegime: g.regime, gosiBase: g.base, gosiEe: gosiEe, gosiEr: gosiEr, absence: absence, unpaidLeave: unpaidLeave,
         sickDeduction: sickDeduction, loan: loan, otherDeduction: otherDeduction, deductions: deductions, net: net,
@@ -483,7 +501,7 @@
 
   var HR = {
     DEFAULT_HR: DEFAULT_HR, gosiRegime: gosiRegime, gosi: gosi, serviceDays: serviceDays, serviceYears: serviceYears,
-    eosb: eosb, eosbProvision: eosbProvision, leaveBalance: leaveBalance, sickPay: sickPay, leaveDays: leaveDays,
+    eosb: eosb, eosbProvision: eosbProvision, suspension: suspension, leaveBalance: leaveBalance, sickPay: sickPay, leaveDays: leaveDays,
     payroll: payroll, mudadCSV: mudadCSV, payrollJournal: payrollJournal, eosbJournal: eosbJournal,
     nitaqat: nitaqat, headcount: headcount,
     // helpers

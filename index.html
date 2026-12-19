@@ -465,7 +465,7 @@ body.ess .main{padding-bottom:40px}
 .mapbox{border-radius:12px;overflow:hidden;border:1px solid var(--line);height:220px;background:var(--surface-2)}
 .mapbox iframe{width:100%;height:100%;border:0;display:block}
 </style>
-<link rel="stylesheet" href="design.css?v=20261219d">
+<link rel="stylesheet" href="design.css?v=20261219e">
 
 <div class="shell">
   <aside class="rail">
@@ -497,16 +497,16 @@ body.ess .main{padding-bottom:40px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
-<script src="config.js?v=20261219d"></script>
-<script src="engine.js?v=20261219d"></script>
-<script src="io.js?v=20261219d"></script>
-<script src="lease.js?v=20261219d"></script>
-<script src="rental.js?v=20261219d"></script>
-<script src="hr.js?v=20261219d"></script>
-<script src="attendance.js?v=20261219d"></script>
-<script src="attendance_ui.js?v=20261219d"></script>
-<script src="i18n_ar.js?v=20261219d"></script>
-<script src="i18n_att_ar.js?v=20261219d"></script>
+<script src="config.js?v=20261219e"></script>
+<script src="engine.js?v=20261219e"></script>
+<script src="io.js?v=20261219e"></script>
+<script src="lease.js?v=20261219e"></script>
+<script src="rental.js?v=20261219e"></script>
+<script src="hr.js?v=20261219e"></script>
+<script src="attendance.js?v=20261219e"></script>
+<script src="attendance_ui.js?v=20261219e"></script>
+<script src="i18n_ar.js?v=20261219e"></script>
+<script src="i18n_att_ar.js?v=20261219e"></script>
 <script>
 /* Language layer: translates rendered text nodes + attributes when Arabic is on; flips the page to RTL. */
 (function(){
@@ -522,7 +522,7 @@ body.ess .main{padding-bottom:40px}
   }
   function walk(root){
     if(lang!=="ar"||!root) return;
-    if(root.nodeType===3){ const v=tr(root.nodeValue); if(v!=null&&v!==root.nodeValue) root.nodeValue=v; return; }
+    if(root.nodeType===3){ const v=tr(root.nodeValue); if(v!=null&&v!==root.nodeValue){ const p=root.parentNode; if(p&&p.nodeName==="OPTION"&&!p.hasAttribute("value")) p.setAttribute("value",root.nodeValue.trim()); root.nodeValue=v; } return; }
     if(root.nodeType!==1) return;
     if(root.closest&&root.closest("script,style,.no-tr,.mono,.chart text")) return;
     ["placeholder","title","aria-label","data-tip"].forEach(a=>{ if(root.hasAttribute&&root.hasAttribute(a)){ const v=tr(root.getAttribute(a)); if(v!=null) root.setAttribute(a,v); } });
@@ -530,7 +530,7 @@ body.ess .main{padding-bottom:40px}
       if(n.nodeType===1){ if(/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.tagName)||n.classList.contains("no-tr")) return NodeFilter.FILTER_REJECT; return NodeFilter.FILTER_SKIP; }
       return NodeFilter.FILTER_ACCEPT; }});
     let n; const nodes=[]; while((n=tw.nextNode())) nodes.push(n);
-    nodes.forEach(t=>{ const v=tr(t.nodeValue); if(v!=null&&v!==t.nodeValue) t.nodeValue=v; });
+    nodes.forEach(t=>{ const v=tr(t.nodeValue); if(v!=null&&v!==t.nodeValue){ const p=t.parentNode; if(p&&p.nodeName==="OPTION"&&!p.hasAttribute("value")) p.setAttribute("value",t.nodeValue.trim()); t.nodeValue=v; } });
     root.querySelectorAll&&root.querySelectorAll("[placeholder],[title],[aria-label],[data-tip],option").forEach(el=>{
       ["placeholder","title","aria-label","data-tip"].forEach(a=>{ if(el.hasAttribute(a)){ const v=tr(el.getAttribute(a)); if(v!=null) el.setAttribute(a,v); } });
     });
@@ -1099,6 +1099,7 @@ function vEmployees(){
     <select class="sel" id="empAlert"><option value="">Any expiry</option><option value="exp" ${S.ui.empAlert==="exp"?"selected":""}>Expired</option><option value="30" ${S.ui.empAlert==="30"?"selected":""}>Due ≤ 30 days</option><option value="90" ${S.ui.empAlert==="90"?"selected":""}>Due ≤ 90 days</option><option value="none" ${S.ui.empAlert==="none"?"selected":""}>No expiry date recorded</option></select>
     <select class="sel" id="empFees"><option value="">Iqama fees: all</option>${["Company","Not company","Not applicable (Saudi)"].map(v=>`<option ${S.ui.empFees===v?"selected":""}>${v}</option>`).join("")}</select>
     <span class="spacer"></span>
+    <button class="btn" data-act="bulkStatus">Change status</button>
     <button class="btn" data-act="assignCC">Assign cost centres${S.employees.some(e=>!E.costCentre(e))?` (${S.employees.filter(e=>!E.costCentre(e)).length})`:""}</button>
     <button class="btn" data-act="template">Import template</button>
     <button class="btn" data-act="import">Import Excel</button>
@@ -1116,7 +1117,7 @@ function vEmployees(){
       <td class="mono">${e.saudi?h(e.nationalId||""):h(e.iqamaNo)||`<span class="pill p-amber">missing</span>`}<div class="sub">${e.saudi?"Saudi ID":"Fees: "+h(e.iqamaFeesBy||"Company")}</div></td>
       <td>${e.saudi?`<span class="sub">n/a</span>`:eff?`${fd(eff)}<div class="sub">${h(hj(eff))}</div>`:`<span class="pill p-amber">not recorded</span>`}</td><td>${e.saudi?`<span class="pill p-grey">Saudi</span>`:e.status==="Active"||e.status==="On Vacation"?daysPill(days):`<span class="pill p-grey">${h(e.status)}</span>`}</td>
       <td>${expCell(e.passportExpiry,settings().passportAlertDays)}</td><td>${expCell(e.insuranceExpiry,settings().insuranceAlertDays)}</td>
-      <td class="n">${h(e.dependents||0)}</td><td>${E.costCentre(e)?h(E.costCentre(e)):`<span class="pill p-amber">missing</span>`}${e.department?`<div class="sub">${h(e.department)}</div>`:""}</td><td>${h(e.status)}</td>
+      <td class="n">${h(e.dependents||0)}</td><td>${E.costCentre(e)?h(E.costCentre(e)):`<span class="pill p-amber">missing</span>`}${e.department?`<div class="sub">${h(e.department)}</div>`:""}</td><td>${statusBtn(e)}</td>
       <td><button class="btn sm" data-renewemp="${h(e.empNo)}">Renew</button></td></tr>`).join("")}
   </tbody></table>${rows.length?"":`<div class="empty"><b>No employees match</b>Change the filters, or import your employee sheet.</div>`}</div>
   ${rows.length>shown.length?`<div class="row" style="margin-top:10px"><button class="btn" data-act="moreEmp">Show all ${rows.length}</button></div>`:""}`;
@@ -1138,17 +1139,65 @@ function fieldHtml(prefix,[k,en,ar,type],val){
   else inp=`<input id="${id}" type="${type}" value="${h(val==null?"":val)}" ${k==="empNo"?"readonly":""} ${type==="number"?'min="0" step="1"':""}>`;
   return `<div class="field"><label for="${id}">${h(en)}<span class="ar">${h(ar)}</span></label>${inp}</div>`;
 }
+/* ---------- employee status: dated, with a reason, and with its effects shown before saving ---------- */
+const EMP_STATUS=["Active","On Vacation","Suspended","Final Exit","Transferred","Huroob"], LEFT=["Final Exit","Transferred","Huroob"];
+const EXIT_REASONS=[["RESIGNATION","Resignation (Art. 85)"],["EMPLOYER_TERMINATION","Terminated by employer (Art. 84)"],["CONTRACT_END","Fixed contract ended"],["ART80","Dismissal under Art. 80"],["ART81","Employee left under Art. 81"],["FEMALE_MARRIAGE_CHILDBIRTH","Female employee: marriage / childbirth"],["DEATH","Death"],["RETIREMENT","Retirement"],["FORCE_MAJEURE","Force majeure"]];
+const statusTag=s=>`<span class="pill ${{Active:"p-green","On Vacation":"p-blue",Suspended:"p-amber"}[s||"Active"]||"p-grey"}">${h(s||"Active")}</span>`;
+const statusBtn=e=>`<button type="button" class="btn sm" data-empstatus="${h(e.empNo)}" title="Change status">${statusTag(e.status)}<span aria-hidden="true" style="margin-inline-start:4px">▾</span></button>${e.statusDate?`<div class="sub">${fd(e.statusDate)}</div>`:""}`;
+function applyStatus(e,c){
+  const o=JSON.parse(JSON.stringify(e)); delete o._id; const left=LEFT.includes(c.to), was=LEFT.includes(o.status);
+  const en={from:o.status||"Active",to:c.to,date:c.date,by:uid||"",at:new Date().toISOString()}; if(c.note) en.note=c.note; if(c.to==="Suspended") en.pay=+c.pay||0; if(left) en.endReason=c.endReason||"";
+  o.statusHistory=(o.statusHistory||[]).concat(en); o.status=c.to; o.statusDate=c.date; o.hr=Object.assign({},o.hr||{});
+  if(left){ o.hr.endDate=c.date; o.hr.endReason=c.endReason||o.hr.endReason||""; }
+  else if(was||o.hr.endDate){ if(o.hr.exit) en.previousExit=o.hr.exit; delete o.hr.endDate; delete o.hr.endReason; delete o.hr.exit; }
+  return o;
+}
+const STATUS_FX={
+  Active:["Paid normally","Can check in","Reminders on","Provision continues"],"On Vacation":["Paid by leave type (add the leave request)","Phone check-in allowed, kiosk blocked","Reminders on","Provision continues"],
+  Suspended:["Paid at the percentage you choose, from the date you choose","Cannot check in","Reminders on: the Iqama must stay valid","Provision continues"],
+  "Final Exit":["Paid up to the last working day","Cannot check in","Reminders stop","Provision stops: calculate the settlement"],Transferred:["Paid up to the last working day","Cannot check in","Reminders stop","Provision stops: calculate the settlement"],Huroob:["Paid up to the last working day","Cannot check in","Reminders stop","Provision stops: calculate the settlement"]};
+function openStatus(ids,to){
+  const es=ids.map(empBy).filter(Boolean); if(!es.length) return; const one=es.length===1?es[0]:null, t=today(); const cur=one?one.status||"Active":""; to=to||(one?cur:"Suspended");
+  const open=[]; es.forEach(e=>{ const n=e.nameAr||e.nameEn||e.empNo; const rn=S.renewals.filter(r=>r.empNo===e.empNo&&E.renewalStatus(r)!=="Completed").length, rp=S.employees.filter(x=>x.hr&&x.hr.managerEmpNo===e.empNo&&!LEFT.includes(x.status)).length, ln=S.loans.filter(l=>l.empNo===e.empNo).reduce((a,l)=>a+loanBalance(l),0);
+    if(rn) open.push([n,"Open Iqama renewal"]); if(rp) open.push([n,"Manages other employees: choose a new manager"]); if(ln) open.push([n,"Loan balance not repaid"]); });
+  openModal(one?`Change status · ${empName(one)}`:`Change status · ${es.length} employees`,`
+   ${one?`<div class="row" style="gap:8px"><span class="sub">Current status</span>${statusTag(cur)}${one.statusDate?`<span class="sub">${fd(one.statusDate)}</span>`:""}</div>`:`<div class="sub">${es.map(e=>h(e.nameAr||e.nameEn||e.empNo)).join(" · ")}</div>`}
+   <div class="fgrid"><div class="field"><label for="st_to">New status</label><select id="st_to">${EMP_STATUS.map(s=>`<option value="${h(s)}" ${s===to?"selected":""}>${h(s)}</option>`).join("")}</select></div>
+    <div class="field"><label for="st_d" id="st_dl">From date *</label><input id="st_d" type="date" max="${t}" value="${t}"></div>
+    <div class="field" id="st_pw"><label for="st_p">Pay during suspension</label><select id="st_p"><option value="0">No pay</option><option value="50">50% (detained over work, Art. 97)</option><option value="100">Full pay (under investigation)</option></select></div>
+    <div class="field" id="st_rw"><label for="st_r">Reason for leaving *</label><select id="st_r"><option value="">Select…</option>${EXIT_REASONS.map(r=>`<option value="${r[0]}">${h(r[1])}</option>`).join("")}</select></div>
+    <div class="field"><label for="st_n">Note</label><input id="st_n" maxlength="300"></div></div>
+   <div class="calc" id="st_fx"></div>
+   ${open.length?`<div class="warnbox" id="st_open"><b>Finish these first</b><ul style="margin:6px 0 0">${open.slice(0,12).map(([n,m])=>`<li>${h(n)}: <span>${h(m)}</span></li>`).join("")}</ul></div>`:""}`,
+   [one?{label:"Exit & settlement",fn:()=>openExit(one.empNo)}:null,{label:"Save status",cls:"pri",fn:async()=>{
+     const v={to:$("#st_to").value,date:$("#st_d").value,note:$("#st_n").value.trim(),pay:$("#st_p").value,endReason:$("#st_r").value}, left=LEFT.includes(v.to);
+     if(!v.date||v.date>t){ toast("Enter a date that is not in the future."); return; } if(left&&!v.endReason){ toast("Choose the reason for leaving."); return; }
+     if(v.to===cur&&v.to!=="Suspended"){ toast("This is already the current status."); return; }
+     const bad=es.find(e=>(e.statusDate&&v.date<e.statusDate)||(e.hr&&e.hr.hireDate&&v.date<e.hr.hireDate)); if(bad){ toast(`${empName(bad)}: the date is before the last status change or the hire date.`); return; }
+     let n=0; try{ for(const e0 of es){ const e=empBy(e0.empNo); if(!e) continue; await put("employees",e.empNo,applyStatus(e,v)); n++; } }catch(x){ toast(`Saved ${n} of ${es.length}. ${(x&&x.message)||""}`); return; }
+     closeModal(); toast(`Status saved for ${n} employees`); }}].filter(Boolean));
+  const upd=()=>{ const s=$("#st_to").value, left=LEFT.includes(s); $("#st_pw").style.display=s==="Suspended"?"":"none"; $("#st_rw").style.display=left?"":"none"; $("#st_dl").textContent=left?"Last working day *":"From date *"; if($("#st_open")) $("#st_open").style.display=left?"":"none";
+    $("#st_fx").innerHTML=["Payroll","Attendance","Iqama reminders","End of service"].map((l,i)=>`<div><span>${l}</span><b style="font-size:13px">${h(STATUS_FX[s][i])}</b></div>`).join(""); };
+  $("#st_to").addEventListener("change",upd); upd();
+}
+function pickList(list,tag){ return `<div class="field"><label for="cc_q">Search employees</label><input id="cc_q" type="search"></div>
+   <div id="cc_rows" style="max-height:45vh;overflow:auto">${list.map(e=>`<label class="cc-row" style="display:flex;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line)"><input type="checkbox" value="${h(e.empNo)}" style="width:18px;height:18px;flex:none"><span style="flex:1">${h(e.nameAr||e.nameEn)}<span class="sub"> · ${h(e.empNo)} · ${h(e.jobTitle||"")}</span></span>${tag(e)}</label>`).join("")}</div>`; }
+const picked=()=>[...document.querySelectorAll("#cc_rows input:checked")].map(i=>i.value);
+function pickSearch(){ $("#cc_q").addEventListener("input",ev=>{ const q=ev.target.value.trim().toLowerCase(); document.querySelectorAll("#cc_rows .cc-row").forEach(r=>{ r.style.display=!q||r.textContent.toLowerCase().includes(q)?"flex":"none"; }); }); }
+const byNo=(a,b)=>String(a.empNo).localeCompare(String(b.empNo));
+function openPickStatus(){
+  openModal("Change status · حالة الموظف",pickList([...S.employees].sort(byNo),e=>statusTag(e.status)),[{label:"Next",cls:"pri",fn:()=>{ const ids=picked(); if(!ids.length){ toast("Tick at least one employee."); return; } openStatus(ids); }}]); pickSearch();
+}
 /* set one cost centre on many employees; staff without one are listed first */
 function openAssignCC(){
-  const list=[...S.employees].sort((a,b)=>(E.costCentre(a)?1:0)-(E.costCentre(b)?1:0)||String(a.empNo).localeCompare(String(b.empNo)));
+  const list=[...S.employees].sort((a,b)=>(E.costCentre(a)?1:0)-(E.costCentre(b)?1:0)||byNo(a,b));
   openModal("Assign cost centres · مراكز التكلفة",`<div class="field"><label for="cc_to">Cost centre *</label><input id="cc_to" list="cc_list"><datalist id="cc_list">${costCentres().map(c=>`<option value="${h(c)}"></option>`).join("")}</datalist></div>
-   <div class="field"><label for="cc_q">Search employees</label><input id="cc_q" type="search"></div>
-   <div id="cc_rows" style="max-height:45vh;overflow:auto">${list.map(e=>`<label class="cc-row" style="display:flex;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line)"><input type="checkbox" value="${h(e.empNo)}" style="width:18px;height:18px;flex:none"><span style="flex:1">${h(e.nameAr||e.nameEn)}<span class="sub"> · ${h(e.empNo)} · ${h(e.jobTitle||"")}</span></span>${E.costCentre(e)?`<span class="sub">${h(E.costCentre(e))}</span>`:`<span class="pill p-amber">missing</span>`}</label>`).join("")}</div>`,
-   [{label:"Save",cls:"pri",fn:async()=>{ const cc=$("#cc_to").value.trim(), ids=[...document.querySelectorAll("#cc_rows input:checked")].map(i=>i.value);
+   ${pickList(list,e=>E.costCentre(e)?`<span class="sub">${h(E.costCentre(e))}</span>`:`<span class="pill p-amber">missing</span>`)}`,
+   [{label:"Save",cls:"pri",fn:async()=>{ const cc=$("#cc_to").value.trim(), ids=picked();
      if(!cc){ toast("Choose the cost centre."); return; } if(!ids.length){ toast("Tick at least one employee."); return; }
      let n=0; try{ for(const id of ids){ const e=empBy(id); if(!e) continue; const o=Object.assign({},e,{costCentre:cc}); delete o._id; await put("employees",id,o); n++; } }catch(x){ toast(`Saved ${n} of ${ids.length}. ${(x&&x.message)||""}`); return; }
      closeModal(); toast(`Cost centre saved for ${n} employees`); }}]);
-  $("#cc_q").addEventListener("input",ev=>{ const q=ev.target.value.trim().toLowerCase(); document.querySelectorAll("#cc_rows .cc-row").forEach(r=>{ r.style.display=!q||r.textContent.toLowerCase().includes(q)?"flex":"none"; }); });
+  pickSearch();
 }
 function openEmployee(no){
   const e=no?empBy(no):null; const isNew=!e;
@@ -1167,7 +1216,7 @@ function openEmployee(no){
        if(!o.nameEn && !o.nameAr){ toast("Enter the employee name."); return; }
        if(S.employees.some(x=>x.iqamaNo&&o.iqamaNo&&x.iqamaNo===o.iqamaNo&&x.empNo!==(e&&e.empNo))){ toast("Another employee already has this Iqama number."); return; }
        if(isNew){ await withNumberLock(async()=>{ o.empNo=nextId(settings().empPrefix||"EMP-",S.employees,"empNo"); o.createdAt=new Date().toISOString(); await put("employees",o.empNo,o); }); toast(`Saved as ${o.empNo}`); }
-       else { o.empNo=e.empNo; await put("employees",e.empNo,Object.assign({},e,o,{_id:undefined})); toast("Employee saved"); }
+       else { o.empNo=e.empNo; const to=o.status; o.status=e.status||"Active"; await put("employees",e.empNo,Object.assign({},e,o,{_id:undefined})); toast("Employee saved"); if(to!==o.status) return openStatus([e.empNo],to); }
        closeModal();
      }}].filter(Boolean));
 }
@@ -1597,7 +1646,8 @@ function openProfile(no){
   const row=(l,v)=>v===""||v==null?"":`<div><span>${h(l)}</span><b>${h(v)}</b></div>`;
   const mgr=r.managerEmpNo?empBy(r.managerEmpNo):null; const reports=S.employees.filter(x=>x.hr&&x.hr.managerEmpNo===no);
   openModal(`${empName(e)} · ${e.empNo}`,`
-    <div class="row" style="gap:8px">${[e.nationality,e.jobTitle,e.department,e.status,e.saudi?"Saudi":null,e.hrNo?"HR "+e.hrNo:null].filter(Boolean).map(x=>`<span class="pill p-grey">${h(x)}</span>`).join("")}</div>
+    <div class="row" style="gap:8px">${statusBtn(e)}${[e.nationality,e.jobTitle,E.costCentre(e),e.saudi?"Saudi":null,e.hrNo?"HR "+e.hrNo:null].filter(Boolean).map(x=>`<span class="pill p-grey">${h(x)}</span>`).join("")}</div>
+    ${(e.statusHistory||[]).length?`<div><div class="sub" style="margin-bottom:6px"><b>Status history</b></div><div class="tbl-wrap"><table><tbody>${e.statusHistory.slice().reverse().map(s=>`<tr><td>${fd(s.date)}</td><td>${statusTag(s.to)}</td><td>${s.to==="Suspended"?`<span>Pay</span> ${h(s.pay||0)}%`:s.endReason?h((EXIT_REASONS.find(r=>r[0]===s.endReason)||[])[1]||""):""}</td><td class="sub">${h(s.note||"")}</td></tr>`).join("")}</tbody></table></div></div>`:""}
     <div><div class="sub" style="margin-bottom:6px"><b>Documents</b> · الوثائق</div><div class="calc">
       ${row("Iqama / ID",e.saudi?e.nationalId:e.iqamaNo)}${e.saudi?"":row("Iqama expiry",eff?fd(eff)+" · "+hj(eff):"not recorded")}${row("Passport",e.passportNo)}${row("Passport expiry",e.passportExpiry?fd(e.passportExpiry):"")}${row("Medical insurance",e.insuranceExpiry?fd(e.insuranceExpiry):"")}${row("Iqama fees paid by",e.iqamaFeesBy)}</div></div>
     <div><div class="sub" style="margin-bottom:6px"><b>Employment & pay</b> · التوظيف والراتب</div><div class="calc">
@@ -1688,9 +1738,9 @@ function vOrg(){
 /* exit & final settlement */
 function openExit(no){
   const e=empBy(no), H=HRX(), cfg=hrCfg(); if(!e) return;
-  const R=[["RESIGNATION","Resignation (Art. 85)"],["EMPLOYER_TERMINATION","Terminated by employer (Art. 84)"],["CONTRACT_END","Fixed contract ended"],["ART80","Dismissal under Art. 80"],["ART81","Employee left under Art. 81"],["FEMALE_MARRIAGE_CHILDBIRTH","Female employee: marriage / childbirth"],["DEATH","Death"],["RETIREMENT","Retirement"],["FORCE_MAJEURE","Force majeure"]];
+  const R=EXIT_REASONS;
   openModal(`Exit & final settlement · ${empName(e)}`,`<div class="fgrid"><div class="field"><label for="ex_r">Reason</label><select id="ex_r">${R.map(x=>`<option value="${x[0]}">${h(x[1])}</option>`).join("")}</select></div><div class="field"><label for="ex_d">Last working day</label><input id="ex_d" type="date" value="${today()}"></div><div class="field"><label for="ex_s">New status</label><select id="ex_s">${["Final Exit","Transferred","Huroob"].map(x=>`<option>${x}</option>`).join("")}</select></div><div class="field"><label for="ex_o">Other dues / (deductions) SAR</label><input id="ex_o" type="number" step="0.01" value="0"></div></div><div class="calc" id="ex_c"></div><div class="sub">Settlement must be paid within one week of the end of service, or two weeks if the employee resigned (Labor Law Art. 88).</div>`,
-   [{label:"Cancel",fn:closeModal},{label:"Confirm exit",cls:"danger",fn:async()=>{ const s=exCalc(); const o=JSON.parse(JSON.stringify(e)); delete o._id; o.status=$("#ex_s").value; o.hr=Object.assign({},o.hr||{},{endDate:$("#ex_d").value,endReason:$("#ex_r").value,exit:Object.assign({processedAt:new Date().toISOString(),by:uid||""},s)}); await put("employees",o.empNo,o); closeModal(); toast(`Exit recorded · settlement ${money(s.total)} SAR`); }}]);
+   [{label:"Cancel",fn:closeModal},{label:"Confirm exit",cls:"danger",fn:async()=>{ const s=exCalc(); const o=applyStatus(e,{to:$("#ex_s").value,date:$("#ex_d").value,endReason:$("#ex_r").value}); o.hr=Object.assign({},o.hr||{},{exit:Object.assign({processedAt:new Date().toISOString(),by:uid||""},s)}); await put("employees",o.empNo,o); closeModal(); toast(`Exit recorded · settlement ${money(s.total)} SAR`); }}]);
   const exCalc=()=>{ const d=$("#ex_d").value, rs=$("#ex_r").value; const eo=H&&e.hr&&e.hr.hireDate&&hasPay(e)?hrSafe(()=>H.eosb(e,d,rs,cfg),{amount:0}):{amount:0}; const lb=H&&e.hr&&e.hr.hireDate&&hasPay(e)?hrSafe(()=>H.leaveBalance(e,S.leaves,d,cfg),{liability:0}):{liability:0};
     const loans=S.loans.filter(l=>l.empNo===no).reduce((a,l)=>a+loanBalance(l),0); const other=parseFloat($("#ex_o").value)||0;
     return {eosb:+eo.amount||0,leave:+lb.liability||0,leaveDays:+lb.balance||0,loans,other,total:Math.round(((+eo.amount||0)+(+lb.liability||0)-loans+other)*100)/100,years:eo.years}; };
@@ -1701,6 +1751,7 @@ function openExit(no){
 /* ---------- HR: dashboard, leave, payroll, end of service ---------- */
 const HRX=()=>window.HR;
 function hrCfg(){ const d=(HRX()&&HRX().DEFAULT_HR)||{}; const s=(S.settings||{}).hr||{}; return Object.assign({},d,s,{accounts:Object.assign({},d.accounts||{},s.accounts||{})}); }
+const contractStaff=()=>S.employees.filter(e=>["Active","On Vacation","Suspended",""].includes(e.status||""));
 const activeStaff=()=>S.employees.filter(e=>e.status==="Active"||e.status==="On Vacation"||!e.status);
 const hasPay=e=>e.hr&&(+e.hr.basic>0);
 const LEAVE_TYPES=[["ANNUAL","Annual leave","إجازة سنوية"],["SICK","Sick leave","إجازة مرضية"],["MATERNITY","Maternity","إجازة وضع"],["PATERNITY","Paternity","إجازة أبوة"],["MARRIAGE","Marriage","إجازة زواج"],["BEREAVEMENT","Bereavement","إجازة وفاة"],["HAJJ","Hajj","إجازة حج"],["EXAM","Exam","إجازة امتحان"],["UNPAID","Unpaid","إجازة بدون راتب"]];
@@ -1710,7 +1761,7 @@ function vHR(){
   const H=HRX(); if(!H) return `<div class="warnbox">The HR engine did not load. Reload the page.</div>`;
   const cfg=hrCfg(), t=today(), act=activeStaff();
   const nq=hrSafe(()=>H.nitaqat(act,cfg),{pct:0,saudiWeighted:0,total:act.length});
-  const prov=hrSafe(()=>H.eosbProvision(act.filter(e=>e.hr&&e.hr.hireDate&&hasPay(e)),t,cfg),{total:0,rows:[]});
+  const prov=hrSafe(()=>H.eosbProvision(contractStaff().filter(e=>e.hr&&e.hr.hireDate&&hasPay(e)),t,cfg),{total:0,rows:[]});
   const run=hrSafe(()=>H.payroll(act,E.monthStart(t),{leaves:S.leaves,loans:S.loans,inputs:{}},cfg),{totals:{},lines:[]});
   const lv=act.filter(e=>e.hr&&e.hr.hireDate&&hasPay(e)).reduce((a,e)=>a+(hrSafe(()=>H.leaveBalance(e,S.leaves,t,cfg),{}).liability||0),0);
   const missPay=act.filter(e=>!hasPay(e)).length, missHire=act.filter(e=>!(e.hr&&e.hr.hireDate)).length, missIban=act.filter(e=>hasPay(e)&&!(e.hr&&e.hr.iban)).length;
@@ -1774,7 +1825,7 @@ function vPayroll(){
   const H=HRX(); if(!H) return `<div class="warnbox">The HR engine did not load.</div>`;
   const cfg=hrCfg(), t=today(); S.ui.payM=S.ui.payM||E.monthStart(t); const pid=S.ui.payM.slice(0,7);
   const saved=S.payruns.find(r=>r.id===pid); const inputs=(saved&&saved.inputs)||S.ui.payInputs||{};
-  const run=saved&&saved.status==="LOCKED"?saved.run:hrSafe(()=>H.payroll(activeStaff(),S.ui.payM,{leaves:S.leaves,loans:S.loans,inputs},cfg),{lines:[],totals:{},warnings:[]});
+  const run=saved&&saved.status==="LOCKED"?saved.run:hrSafe(()=>H.payroll(S.employees,S.ui.payM,{leaves:S.leaves,loans:S.loans,inputs},cfg),{lines:[],totals:{},warnings:[]});
   const T=run.totals||{}; const locked=saved&&saved.status==="LOCKED";
   return `<div class="row" style="margin-bottom:12px"><div class="field" style="width:auto"><label for="payM">Payroll month</label><input id="payM" type="month" value="${h(pid)}"></div>
    <span class="pill ${locked?"p-green":"p-amber"}" style="margin-top:18px">${locked?"Locked "+fd((saved.lockedAt||"").slice(0,10)):"Draft"}</span><span class="spacer"></span>
@@ -1791,10 +1842,10 @@ function vPayroll(){
    </tbody><tfoot><tr><td colspan="10">Total</td><td class="n">${money(T.gross)}</td><td class="n">${money(T.gosiEe)}</td><td class="n">${money(T.loan)}</td><td class="n">${money(T.net)}</td></tr></tfoot></table></div>`
    :`<div class="panel"><div class="empty"><b>No one to pay yet</b>Payroll includes active employees with a basic salary. Add salaries on each employee, or import them from Excel.<div style="margin-top:12px"><button class="btn pri" data-act="hrImport">Import salaries from Excel</button></div></div></div>`}`;
 }
-function payrollRunNow(){ const H=HRX(); const inputs=S.ui.payInputs||((S.payruns.find(r=>r.id===S.ui.payM.slice(0,7))||{}).inputs)||{}; return H.payroll(activeStaff(),S.ui.payM,{leaves:S.leaves,loans:S.loans,inputs},hrCfg()); }
+function payrollRunNow(){ const H=HRX(); const inputs=S.ui.payInputs||((S.payruns.find(r=>r.id===S.ui.payM.slice(0,7))||{}).inputs)||{}; return H.payroll(S.employees,S.ui.payM,{leaves:S.leaves,loans:S.loans,inputs},hrCfg()); }
 function vEOSB(){
   const H=HRX(); if(!H) return `<div class="warnbox">The HR engine did not load.</div>`;
-  const cfg=hrCfg(), t=today(); const emps=activeStaff().filter(e=>e.hr&&e.hr.hireDate&&hasPay(e));
+  const cfg=hrCfg(), t=today(); const emps=contractStaff().filter(e=>e.hr&&e.hr.hireDate&&hasPay(e));
   const rows=emps.map(e=>({e,r:hrSafe(()=>H.eosb(e,t,"EMPLOYER_TERMINATION",cfg),{}),rs:hrSafe(()=>H.eosb(e,t,"RESIGNATION",cfg),{})})).sort((a,b)=>(b.r.amount||0)-(a.r.amount||0));
   const tot=rows.reduce((a,x)=>a+(x.r.amount||0),0);
   return `<div class="kpis"><div class="kpi blue"><span class="tag"><i></i>Provision</span><span class="v">${money0(tot)}</span><span class="l">End of service liability today (SAR)</span></div><div class="kpi"><span class="tag"><i></i>Covered</span><span class="v">${emps.length}</span><span class="l">Employees with hire date and salary</span></div><div class="kpi amber"><span class="tag"><i></i>Missing</span><span class="v">${activeStaff().length-emps.length}</span><span class="l">Employees missing data</span></div></div>
@@ -1910,7 +1961,7 @@ function fullJournal(month){
   try{ if(window.Rental){ const dj=window.Rental.depositsJournal(S.contracts,month,settings()); if(dj&&dj.entries&&dj.entries.length){ j.entries=j.entries.concat(dj.entries); j.balanced=j.balanced&&dj.balanced!==false; } } }catch(e){ console.error(e); }
   try{ const H=HRX(); if(H){ const pid=month.slice(0,7); const sv=S.payruns.find(r=>r.id===pid);
       if(sv&&sv.status==="LOCKED"&&sv.run){ const pj=H.payrollJournal(sv.run,hrCfg()); j.entries=j.entries.concat(pj.entries||[]); j.balanced=j.balanced&&pj.balanced!==false; }
-      const emps=activeStaff().filter(e=>e.hr&&e.hr.hireDate&&hasPay(e));
+      const emps=contractStaff().filter(e=>e.hr&&e.hr.hireDate&&hasPay(e));
       if(emps.length){ const prev=H.eosbProvision(emps,E.addDays(month,-1),hrCfg()), cur=H.eosbProvision(emps,E.monthEnd(month),hrCfg()); const ej=H.eosbJournal(prev,cur,month,hrCfg()); if(ej&&ej.entries) j.entries=j.entries.concat(ej.entries); } } }catch(e){ console.error(e); }
   return j;
 }
@@ -2123,7 +2174,7 @@ function confirmBox(msg,fn){ openModal("Please confirm",`<p>${h(msg)}</p>`,[{lab
 
 /* ---------- events ---------- */
 document.addEventListener("click",async ev=>{
-  const t=ev.target.closest("[data-nav],[data-act],[data-editemp],[data-renewemp],[data-openren],[data-govfile],[data-paypart],[data-step],[data-renfilter],[data-openvisa],[data-visafilter],[data-editcon],[data-lease],[data-lact],[data-profile],[data-loan],[data-letter],[data-leavef],[data-leaveact],[data-eosb],[data-payinst],[data-amcat],[data-alertcat],[data-alertact],[data-goalert],[data-mbtn],[data-close],[data-lang],[data-a],#bellBtn,#ov");
+  const t=ev.target.closest("[data-nav],[data-act],[data-editemp],[data-renewemp],[data-openren],[data-govfile],[data-empstatus],[data-paypart],[data-step],[data-renfilter],[data-openvisa],[data-visafilter],[data-editcon],[data-lease],[data-lact],[data-profile],[data-loan],[data-letter],[data-leavef],[data-leaveact],[data-eosb],[data-payinst],[data-amcat],[data-alertcat],[data-alertact],[data-goalert],[data-mbtn],[data-close],[data-lang],[data-a],#bellBtn,#ov");
   if(!t) return;
   if(t.id==="ov"){ if(ev.target.id==="ov") closeModal(); return; }
   if(t.id==="bellBtn") return go("alerts");
@@ -2134,6 +2185,7 @@ document.addEventListener("click",async ev=>{
   if(d.mbtn!=null){ const b=modalBtns[+d.mbtn]; if(b&&b.fn){ t.disabled=true; try{ await b.fn(); }catch(e){ console.error(e); } finally{ t.disabled=false; } } return; }
   if(d.renewemp){ ev.stopPropagation(); const open=S.renewals.find(r=>r.empNo===d.renewemp&&E.renewalStatus(r)!=="Completed"); return open?openRenewal(open.id):openRenewal(null,d.renewemp); }
   if(d.paypart){ ev.stopPropagation(); const [i,k,m]=d.paypart.split("|"); return openPart(i,k,m); }
+  if(d.empstatus){ ev.stopPropagation(); return openStatus([d.empstatus]); }
   if(d.govfile){ ev.stopPropagation(); return viewGov(d.govfile); }
   if(d.step){ ev.stopPropagation(); return openStep(d.step); }
   if(d.payinst){ const [c,n]=d.payinst.split("|"); return payInstallment(c,n); }
@@ -2184,6 +2236,7 @@ document.addEventListener("click",async ev=>{
     case "import": return openImport();
     case "template": return saveFile("Employee-import-template.xlsx",IO.employeeTemplate());
     case "assignCC": return openAssignCC();
+    case "bulkStatus": return openPickStatus();
     case "export": case "exportAmort": return exportAll();
     case "moreEmp": S.ui.empLimit=1e9; return render();
     case "showNoExp": S.ui.empAlert="none"; S.ui.empStatus="Active"; return go("employees");
@@ -2224,4 +2277,4 @@ const AU=window.AttendanceUI?window.AttendanceUI(MQ):null;
 window.__rerender=render; if(window.I18N) I18N.start(); render(); connect();
 })();
 </script>
-<script src="design.js?v=20261219d"></script>
+<script src="design.js?v=20261219e"></script>

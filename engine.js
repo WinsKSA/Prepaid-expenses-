@@ -582,7 +582,8 @@
     (thresholds || []).forEach(function (t) { if (t >= d && (best === null || t < best)) best = t; });
     return best;
   }
-  function isActive(e) { return e && (e.status === "Active" || e.status === "On Vacation" || !e.status); }
+  // still under sponsorship: a suspended worker's Iqama, passport and insurance must be kept valid too
+  function isActive(e) { return e && (e.status === "Active" || e.status === "On Vacation" || e.status === "Suspended" || !e.status); }
   function alerts(state, settings, today) {
     var s = S(settings); state = state || {}; today = today || todayISO();
     var out = [], renewals = state.renewals || [];

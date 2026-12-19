@@ -138,6 +138,22 @@ t('Payroll: mid-month joiner 18 Oct 2026, W 9,000 -> 13/30 = 3,900 (calendar mod
   assert.strictEqual(c.gross, 4064.52);
   assert.strictEqual(HR.payroll([Object.assign({}, e, { hr: Object.assign({}, e.hr, { hireDate: '2026-10-31' }) })], '2026-10-01', {}).lines[0].days, 1);
 });
+t('Payroll: suspension and leaving mid-month use dates, not only the status', () => {
+  const b = { empNo: 'X1', nameEn: 'X', nationality: 'IN', iqamaNo: '2123456789', hr: { hireDate: '2025-01-01', basic: 3000, iban: 'SA0380000000608010167519' } };
+  const mk = (status, h, hr) => Object.assign({}, b, { status, statusHistory: h, hr: Object.assign({}, b.hr, hr) });
+  const run = (e, m) => HR.payroll([e], m || '2026-10-01', {});
+  const S = (date, pay) => ({ to: 'Suspended', date, pay });
+  let r = run(mk('Suspended', [S('2026-10-22', 0)])); // 22..31 = 10 days at 100/day
+  assert.strictEqual(r.lines[0].unpaidLeave, 1000); assert.strictEqual(r.lines[0].suspendedDays, 10); assert.ok(r.warnings.some(w => w.code === 'SUSPENSION_OVER_5'));
+  assert.strictEqual(run(mk('Suspended', [S('2026-10-22', 50)])).lines[0].unpaidLeave, 500);
+  assert.strictEqual(run(mk('Suspended', [S('2026-10-22', 100)])).lines[0].unpaidLeave, 0);
+  assert.strictEqual(run(mk('Active', [S('2026-10-10', 0), { to: 'Active', date: '2026-10-13' }])).lines[0].unpaidLeave, 300);
+  assert.strictEqual(run(mk('Suspended', [S('2026-09-05', 0)])).lines.length, 0, 'whole month unpaid');
+  r = run(mk('Suspended')); assert.strictEqual(r.lines.length, 0); assert.strictEqual(r.warnings[0].code, 'SUSPENDED_NO_DATE');
+  assert.strictEqual(run(mk('Final Exit', [], { endDate: '2026-10-15' })).lines[0].gross, 1500, 'last month is paid to the last day');
+  assert.strictEqual(run(mk('Final Exit', [], { endDate: '2026-09-15' })).lines.length, 0);
+  assert.ok(HR.eosbProvision([mk('Suspended')], '2026-10-31').total > 0); assert.strictEqual(HR.eosbProvision([mk('Transferred')], '2026-10-31').total, 0);
+});
 t('Payroll: OT per Art. 107 (basic 6,000, W 8,000, 10 h = 458.33); simplified option = 375', () => {
   const e = { empNo: 'O1', status: 'Active', nationality: 'EG', hr: { hireDate: '2020-01-01', basic: 6000, housing: 1500, transport: 500, iban: 'SA0380000000608010167519' } };
   const inputs = { O1: { otHours: 10 } };
