@@ -21,11 +21,10 @@ A single-page control system for Saudi companies:
 
 | File | Purpose |
 |---|---|
-| `index.html` | The app (UI, data layer, charts). Runs as a claude.ai Artifact with the `db`, `user` and `downloads` capabilities; outside that it opens in demo mode with example data. |
+| `index.html` | The app (UI, data layer, charts). Runs as a claude.ai Artifact with the `db`, `user` and `downloads` capabilities. |
 | `engine.js` | Pure calculation engine (fees, amortization, alerts, journal, forecast). No dependencies. |
 | `attendance.js` | Attendance engine: shifts, day status, month totals, payroll inputs, geofence, labour-law watch. Tested (`tests/attendance.test.js`). |
 | `attendance_ui.js` | Attendance screens and the phone check-in. |
-| `demo.js` | Sample company for `?demo` preview (kept in memory, never saved). |
 | `io.js` | Excel/CSV import & export (needs SheetJS 0.18.5). Hijri → Gregorian conversion. |
 | `tests/` | `engine.test.js`, `io.test.js` (Node or browser via `run-tests.html` / `test.html`). |
 | `docs/SPEC.md` | Data model and accounting rules. |
@@ -42,7 +41,7 @@ Run the migrations in `supabase/migrations` in order in the Supabase SQL editor.
 
 ## Run locally
 
-Serve the folder with any static server. `index.html` opens the sign-in page; add `?demo` to preview every screen with a fictional sample company (nothing is saved):
+Serve the folder with any static server. `index.html` opens the sign-in page:
 
 ```bash
 python -m http.server 8000
