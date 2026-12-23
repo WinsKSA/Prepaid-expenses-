@@ -53,7 +53,7 @@
       otherAllow: "Other Allowances", overtime: "Overtime", gosiExp: "GOSI Expense", gosiPay: "GOSI Payable",
       salPay: "Salaries Payable", loansRecv: "Employee Loans & Advances", eosbExp: "End of Service Expense",
       eosbProv: "End of Service Provision", leaveExp: "Leave Expense", leaveProv: "Leave Provision",
-      bank: "Bank - Al Rajhi", otherDed: "Other Payroll Deductions"
+      bank: "Bank - Al Rajhi", otherDed: "Other Payroll Deductions", fines: "Employee Fines Fund"
     }
   };
 
@@ -317,6 +317,12 @@
     });
     return { days: days, unpaid: unpaid };
   }
+  /* approved penalties of one month; each kind stops at 5 days (Labor Law Art. 70) */
+  function penaltyDays(list, empNo, ym) {
+    var o = { fine: 0, suspend: 0 };
+    (list || []).forEach(function (p) { if (p.empNo !== empNo || p.month !== ym || p.status !== "Approved") return; if (p.type === "FINE") o.fine += num(p.days); if (p.type === "SUSPEND") o.suspend += num(p.days); });
+    return { fine: Math.min(5, o.fine), suspend: Math.min(5, o.suspend) };
+  }
   function payroll(emps, periodISO, data, cfg) {
     cfg = C(cfg); data = data || {};
     var pStart = periodStart(periodISO), pEnd = monthEnd(pStart), ym = pStart.slice(0, 7);
@@ -353,7 +359,8 @@
       var gosiEe = g.ee, gosiEr = g.er;
       if (cfg.gosi.prorateJoiners && pd.days < pd.basis) { gosiEe = round2(gosiEe * f); gosiEr = round2(gosiEr * f); }
       var dayRate = (mBasic + mHousing + mTransport + mOther) / num(cfg.monthDays);
-      var absence = round2(num(inp.absenceDays) * dayRate);
+      var pen = penaltyDays(data.penalties, e.empNo, ym), fine = round2(pen.fine * dayRate);
+      var absence = round2((num(inp.absenceDays) + pen.suspend) * dayRate);
       // unpaid leave days inside the period and employment
       var eS = h.hireDate > pStart ? h.hireDate : pStart, eE = h.endDate && h.endDate < pEnd ? h.endDate : pEnd, ul = 0;
       forEmp(data.leaves, e.empNo).forEach(function (l) {
@@ -377,25 +384,25 @@
       if (!(leaverThisMonth && h.exit)) forEmp(data.loans, e.empNo).forEach(function (l) { loan += loanInstalment(l, ym); }); // the settlement already deducted the balance
       loan = round2(loan);
       var otherDeduction = round2(inp.otherDeduction);
-      var deductions = round2(gosiEe + absence + unpaidLeave + sickDeduction + loan + otherDeduction);
+      var deductions = round2(gosiEe + absence + unpaidLeave + sickDeduction + loan + otherDeduction + fine);
       var net = round2(gross - deductions);
       var iban = h.iban || (h.bank && h.bank.iban) || "";
       if (!iban) warn(e.empNo, "IBAN_MISSING", empName(e) + ": IBAN missing");
       else if (!validIBAN(iban)) warn(e.empNo, "IBAN_INVALID", empName(e) + ": IBAN fails SA/mod-97 check");
       if (net < 0) warn(e.empNo, "NET_NEGATIVE", empName(e) + ": net pay is negative (" + net.toFixed(2) + ")");
       var capBase = wage(e, cfg.eosbComponents) * f;
-      if (capBase > 0 && loan + otherDeduction + absence > num(cfg.deductionCapPct) * capBase)
+      if (capBase > 0 && loan + otherDeduction + fine + absence > num(cfg.deductionCapPct) * capBase)
         warn(e.empNo, "DEDUCTION_CAP", empName(e) + ": deductions exceed " + (num(cfg.deductionCapPct) * 100) + "% of wage (consent needed)");
       if (g.regime === "GCC") warn(e.empNo, "GOSI_GCC", empName(e) + ": GCC GOSI rates are UNCERTAIN; verify");
       lines.push({ empNo: e.empNo, name: empName(e), idNo: (isSaudi(e) ? (e.nationalId || e.iqamaNo) : (e.iqamaNo || e.nationalId)) || "",
         department: e.department || h.orgUnitId || "", days: pd.days, suspendedDays: susp.days,
         basic: basic, housing: housing, transport: transport, otherAllow: otherAllow, ot: ot, bonus: bonus, gross: gross,
         gosiRegime: g.regime, gosiBase: g.base, gosiEe: gosiEe, gosiEr: gosiEr, absence: absence, unpaidLeave: unpaidLeave,
-        sickDeduction: sickDeduction, loan: loan, otherDeduction: otherDeduction, deductions: deductions, net: net,
+        sickDeduction: sickDeduction, loan: loan, otherDeduction: otherDeduction, fine: fine, fineDays: pen.fine, suspendPenaltyDays: pen.suspend, deductions: deductions, net: net,
         iban: iban, bankName: h.bankName || "", note: inp.note || "" });
     });
     var keys = ["days", "basic", "housing", "transport", "otherAllow", "ot", "bonus", "gross", "gosiEe", "gosiEr", "absence",
-      "unpaidLeave", "sickDeduction", "loan", "otherDeduction", "deductions", "net"], totals = { count: lines.length };
+      "unpaidLeave", "sickDeduction", "loan", "otherDeduction", "fine", "deductions", "net"], totals = { count: lines.length };
     keys.forEach(function (k) { totals[k] = lines.reduce(function (s, l) { return s + cents(l[k]); }, 0) / 100; });
     totals.days = lines.reduce(function (s, l) { return s + l.days; }, 0);
     return { period: ym, periodStart: pStart, periodEnd: pEnd, lines: lines, totals: totals, warnings: warnings };
@@ -432,6 +439,7 @@
       add("gosiPay", "C", cents(l.gosiEe) + cents(l.gosiEr), cls);
       add("loansRecv", "C", cents(l.loan), cls);
       add("otherDed", "C", cents(l.otherDeduction), cls);
+      add("fines", "C", cents(l.fine || 0), cls);
       add("salPay", "C", cents(l.net), cls);
     });
     var lines = order.map(function (id) { var x = acc[id]; return jeLine(cfg, x.key, x.c, x.side, memo, x.cls); })
@@ -505,7 +513,7 @@
   var HR = {
     DEFAULT_HR: DEFAULT_HR, gosiRegime: gosiRegime, gosi: gosi, serviceDays: serviceDays, serviceYears: serviceYears,
     eosb: eosb, eosbProvision: eosbProvision, suspension: suspension, leaveBalance: leaveBalance, sickPay: sickPay, leaveDays: leaveDays,
-    payroll: payroll, mudadCSV: mudadCSV, payrollJournal: payrollJournal, eosbJournal: eosbJournal,
+    payroll: payroll, penaltyDays: penaltyDays, mudadCSV: mudadCSV, payrollJournal: payrollJournal, eosbJournal: eosbJournal,
     nitaqat: nitaqat, headcount: headcount,
     // helpers
     round2: round2, isSaudi: isSaudi, isActive: isActive, validIBAN: validIBAN, loanInstalment: loanInstalment,

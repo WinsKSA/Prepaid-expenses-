@@ -33,7 +33,10 @@
       insExp: "Medical Insurance Expense",
       prepaidOther: "Prepaid Expenses - Other",
       otherPrepaidExp: "Other Expense",
-      inputVat: "VAT Input (Recoverable)"
+      inputVat: "VAT Input (Recoverable)",
+      claimsPay: "Employee Claims Payable",
+      clTravel: "Travel Expense", clFuel: "Fuel Expense", clMeals: "Meals and Hospitality", clOffice: "Office Supplies",
+      clMaint: "Repairs and Maintenance", clComm: "Communications Expense", clOther: "Other Expense"
     },
     vatRate: 0.15,
     contractReminderDays: [90, 60, 30],
