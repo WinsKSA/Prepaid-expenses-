@@ -166,6 +166,7 @@
   function setRenewalPart(r, key, val, c) {
     var o = Object.assign({}, r), old = r.payments || {};
     o.payments = { wp: Object.assign({}, old.wp), iqama: Object.assign({}, old.iqama) };
+    if (!o.feeType && c && c.feeType) o.feeType = c.feeType;
     var v = Object.assign({}, old[key], val); o.payments[key] = {};
     PART_FIELDS.forEach(function (f) { if (v[f]) o.payments[key][f] = v[f]; });
     var loose = r.payments ? (r.sadadUnassigned || "") : (r.sadadNo || "");
@@ -225,7 +226,9 @@
       ? num(r.dependentsAtRequest) : num(emp.dependents);
     var payer = r.depPayerAtRequest || emp.depPayer || "Company";
     var iqamaFee = round2(num(s.iqamaFeeYear) * m / 12);
-    var levy = round2((emp.levyExempt ? 0 : num(s.levyMonth)) * m);
+    // factory (industrial) staff pay no levy, only the work permit fee; the request keeps its own type so later employee edits don't change it
+    var feeType = r.feeType || (emp.levyExempt ? "Factory" : "Standard");
+    var levy = round2((feeType === "Factory" ? 0 : num(s.levyMonth)) * m);
     var wpFee = round2(num(s.wpFeeYear) * m / 12);
     var depFee = round2(deps * num(s.depFeeMonth) * m);
     var isLate = renewalLate(r, oldExpiry, s, today);
@@ -247,7 +250,7 @@
     var expensedNow = round2(lateFine + otherFees);
     return {
       oldExpiry: oldExpiry, coverageStart: coverageStart, newExpiry: newExpiry, coverageDays: coverageDays,
-      iqamaFee: iqamaFee, levy: levy, wpFee: wpFee, depFee: depFee, depPayer: payer, dependents: deps,
+      feeType: feeType, iqamaFee: iqamaFee, levy: levy, wpFee: wpFee, depFee: depFee, depPayer: payer, dependents: deps,
       isLate: isLate, offenseNo: offenseNo, deportRisk: offenseNo >= 3, lateFine: lateFine,
       otherFees: otherFees, companyPrepaid: companyPrepaid, employeeRecoverable: employeeRecoverable,
       expensedNow: expensedNow, total: round2(companyPrepaid + employeeRecoverable + expensedNow),

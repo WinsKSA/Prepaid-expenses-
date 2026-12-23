@@ -98,6 +98,14 @@ t('cost centres: amortization ties out and the journal carries the class', () =>
   assert.strictEqual(none.payments.wp.none, true); assert.strictEqual(none.paymentDate, '2026-12-19');
 });
 
+t('factory employees pay the work permit only: 100 instead of 9,700', () => {
+  const r = { id: 'REN-0700', empNo: 'C1', months: 12, oldExpiry: '2027-01-10', requestDate: '2026-12-23' }, wp = (x, e) => E.renewalParts(x, E.calcRenewal(x, e, S, [], '2026-12-23')).find(p => p.key === 'wp').amount;
+  near(wp(r, {}), 9700); near(wp(r, { levyExempt: true }), 100);
+  near(wp(Object.assign({}, r, { feeType: 'Standard' }), { levyExempt: true }), 9700, 'the request keeps its own type');
+  near(wp(Object.assign({}, r, { feeType: 'Factory' }), {}), 100);
+  const c = E.calcRenewal(r, { levyExempt: true }, S, [], '2026-12-23'); assert.strictEqual(E.setRenewalPart(r, 'wp', { sadadNo: '1', sadadDate: '2026-12-23' }, c).feeType, 'Factory');
+});
+
 t('late renewals: 500 then 1000 then deport risk', () => {
   const e = { empNo: 'EMP-0002', iqamaExpiry: '2024-01-10', dependents: 0, depPayer: 'Company', status: 'Active' };
   const r1 = { id: 'REN-0002', empNo: 'EMP-0002', requestDate: '2024-01-15', months: 12, oldExpiry: '2024-01-10', paymentDate: '2024-01-20' };

@@ -465,7 +465,7 @@ body.ess .main{padding-bottom:40px}
 .mapbox{border-radius:12px;overflow:hidden;border:1px solid var(--line);height:220px;background:var(--surface-2)}
 .mapbox iframe{width:100%;height:100%;border:0;display:block}
 </style>
-<link rel="stylesheet" href="design.css?v=20261223a">
+<link rel="stylesheet" href="design.css?v=20261223b">
 
 <div class="shell">
   <aside class="rail">
@@ -498,17 +498,17 @@ body.ess .main{padding-bottom:40px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
-<script src="config.js?v=20261223a"></script>
-<script src="engine.js?v=20261223a"></script>
-<script src="io.js?v=20261223a"></script>
-<script src="lease.js?v=20261223a"></script>
-<script src="rental.js?v=20261223a"></script>
-<script src="hr.js?v=20261223a"></script>
-<script src="attendance.js?v=20261223a"></script>
-<script src="attendance_ui.js?v=20261223a"></script>
-<script src="tablekit.js?v=20261223a"></script>
-<script src="i18n_ar.js?v=20261223a"></script>
-<script src="i18n_att_ar.js?v=20261223a"></script>
+<script src="config.js?v=20261223b"></script>
+<script src="engine.js?v=20261223b"></script>
+<script src="io.js?v=20261223b"></script>
+<script src="lease.js?v=20261223b"></script>
+<script src="rental.js?v=20261223b"></script>
+<script src="hr.js?v=20261223b"></script>
+<script src="attendance.js?v=20261223b"></script>
+<script src="attendance_ui.js?v=20261223b"></script>
+<script src="tablekit.js?v=20261223b"></script>
+<script src="i18n_ar.js?v=20261223b"></script>
+<script src="i18n_att_ar.js?v=20261223b"></script>
 <script>
 /* Language layer: translates rendered text nodes + attributes when Arabic is on; flips the page to RTL. */
 (function(){
@@ -1102,7 +1102,7 @@ function vEmployees(){
     <select class="sel" id="empAlert"><option value="">Any expiry</option><option value="exp" ${S.ui.empAlert==="exp"?"selected":""}>Expired</option><option value="30" ${S.ui.empAlert==="30"?"selected":""}>Due ≤ 30 days</option><option value="90" ${S.ui.empAlert==="90"?"selected":""}>Due ≤ 90 days</option><option value="none" ${S.ui.empAlert==="none"?"selected":""}>No expiry date recorded</option></select>
     <select class="sel" id="empFees"><option value="">Iqama fees: all</option>${["Company","Not company","Not applicable (Saudi)"].map(v=>`<option ${S.ui.empFees===v?"selected":""}>${v}</option>`).join("")}</select>
     <span class="spacer"></span>
-    <button class="btn" data-act="bulkStatus">Change status</button>
+    <button class="btn" data-act="bulkStatus">Change status</button><button class="btn" data-act="factory">Factory employees</button>
     <button class="btn" data-act="assignCC">Assign cost centres${S.employees.some(e=>!E.costCentre(e))?` (${S.employees.filter(e=>!E.costCentre(e)).length})`:""}</button>
     <button class="btn" data-act="template">Import template</button>
     <button class="btn" data-act="import">Import Excel</button>
@@ -1134,7 +1134,7 @@ const EMP_FIELDS=[
   ["iqamaNo","Iqama No","رقم الإقامة","text"],["iqamaExpiry","Iqama expiry (last known)","تاريخ انتهاء الإقامة","date"],
   ["passportNo","Passport No","رقم الجواز","text"],["passportExpiry","Passport expiry","انتهاء الجواز","date"],["insuranceExpiry","Medical insurance expiry","انتهاء التأمين الطبي","date"],
   ["dependents","Dependents","عدد المرافقين","number"],["depPayer","Dependents fee paid by","رسوم المرافقين على","sel:Employee,Company"],
-  ["status","Status","الحالة","sel:Active,On Vacation,Suspended,Final Exit,Huroob,Transferred"],["costCentre","Cost centre","مركز التكلفة","text"],["levyExempt","Levy exempt (small establishment)","معفى من المقابل المالي","sel:No,Yes"],
+  ["status","Status","الحالة","sel:Active,On Vacation,Suspended,Final Exit,Huroob,Transferred"],["costCentre","Cost centre","مركز التكلفة","text"],["levyExempt","Factory employee (reduced levy + work permit fee)","موظف مصنع (رسوم مخفضة)","sel:No,Yes"],
   ["phone","Mobile","الجوال","text"],["email","Email","البريد","text"],["notes","Notes","ملاحظات","text"]];
 function fieldHtml(prefix,[k,en,ar,type],val){
   const id=prefix+k; let inp;
@@ -1192,6 +1192,19 @@ function openPickStatus(){
   openModal("Change status · حالة الموظف",pickList([...S.employees].sort(byNo),e=>statusTag(e.status)),[{label:"Next",cls:"pri",fn:()=>{ const ids=picked(); if(!ids.length){ toast("Tick at least one employee."); return; } openStatus(ids); }}]); pickSearch();
 }
 /* set one cost centre on many employees; staff without one are listed first */
+/* levy + work permit for one year, by employee type */
+function wpYear(k){ const st=settings(); return (k==="Factory"?0:(+st.levyMonth||0)*12)+(+st.wpFeeYear||0); }
+/* open requests follow the employee's type until their levy invoice is entered */
+async function syncFeeType(no,factory){ let n=0; for(const r of S.renewals.filter(x=>x.empNo===no&&!x.paymentDate&&!x.completedDate&&!((x.payments||{}).wp||{}).sadadNo)){ const k=factory?"Factory":"Standard"; if((r.feeType||"")===k) continue; const o=Object.assign({},r,{feeType:k}); delete o._id; await put("renewals",r.id,o); n++; } return n; }
+function openFactory(){
+  const list=[...S.employees].sort((a,b)=>(b.levyExempt?1:0)-(a.levyExempt?1:0)||byNo(a,b));
+  openModal("Factory employees · موظفو المصنع",`<div class="field"><label for="fc_to">Levy + work permit</label><select id="fc_to"><option value="Factory">Factory employee · ${money(wpYear("Factory"))} a year</option><option value="Standard">Standard · ${money(wpYear("Standard"))} a year</option></select></div>
+   ${pickList(list,e=>e.levyExempt?`<span class="pill p-blue">Factory</span>`:`<span class="sub">Standard</span>`)}`,
+   [{label:"Save",cls:"pri",fn:async()=>{ const f=$("#fc_to").value==="Factory", ids=picked(); if(!ids.length){ toast("Tick at least one employee."); return; }
+     let n=0; try{ for(const id of ids){ const e=empBy(id); if(!e) continue; const o=Object.assign({},e,{levyExempt:f}); delete o._id; await put("employees",id,o); await syncFeeType(id,f); n++; } }catch(x){ toast(`Saved ${n} of ${ids.length}. ${(x&&x.message)||""}`); return; }
+     closeModal(); toast(`Fee type saved for ${n} employees`); }}]);
+  pickSearch();
+}
 function openAssignCC(){
   const list=[...S.employees].sort((a,b)=>(E.costCentre(a)?1:0)-(E.costCentre(b)?1:0)||byNo(a,b));
   openModal("Assign cost centres · مراكز التكلفة",`<div class="field"><label for="cc_to">Cost centre *</label><input id="cc_to" list="cc_list"><datalist id="cc_list">${costCentres().map(c=>`<option value="${h(c)}"></option>`).join("")}</datalist></div>
@@ -1219,7 +1232,7 @@ function openEmployee(no){
        if(!o.nameEn && !o.nameAr){ toast("Enter the employee name."); return; }
        if(S.employees.some(x=>x.iqamaNo&&o.iqamaNo&&x.iqamaNo===o.iqamaNo&&x.empNo!==(e&&e.empNo))){ toast("Another employee already has this Iqama number."); return; }
        if(isNew){ await withNumberLock(async()=>{ o.empNo=nextId(settings().empPrefix||"EMP-",S.employees,"empNo"); o.createdAt=new Date().toISOString(); await put("employees",o.empNo,o); }); toast(`Saved as ${o.empNo}`); }
-       else { o.empNo=e.empNo; const to=o.status; o.status=e.status||"Active"; await put("employees",e.empNo,Object.assign({},e,o,{_id:undefined})); toast("Employee saved"); if(to!==o.status) return openStatus([e.empNo],to); }
+       else { o.empNo=e.empNo; const to=o.status; o.status=e.status||"Active"; await put("employees",e.empNo,Object.assign({},e,o,{_id:undefined})); if(!!e.levyExempt!==o.levyExempt) await syncFeeType(e.empNo,o.levyExempt); toast("Employee saved"); if(to!==o.status) return openStatus([e.empNo],to); }
        closeModal();
      }}].filter(Boolean));
 }
@@ -1240,7 +1253,7 @@ function vRenewals(){
   ${list.map(({r,e,c,s})=>`<tr class="clk" data-openren="${h(r.id)}"><td class="mono">${h(r.id)}<div class="sub">${fd(r.requestDate)}</div></td>
     <td>${h(e.nameEn||e.nameAr||r.empNo)}<div class="sub">${h(r.empNo)} · ${h(e.iqamaNo||"")}</div></td><td class="n">${h(r.months)}</td>
     <td>${fd(r.oldExpiry)} → <b>${fd(c.newExpiry)}</b><div class="sub">${h(hj(c.newExpiry))}</div></td>
-    <td class="n">${money(c.iqamaFee)}${partPill(r,c,"iqama")}</td><td class="n">${money((c.levy||0)+(c.wpFee||0))}${partPill(r,c,"wp")}</td><td class="n">${money(c.depFee)}${c.employeeRecoverable?`<div class="sub">employee</div>`:""}</td>
+    <td class="n">${money(c.iqamaFee)}${partPill(r,c,"iqama")}</td><td class="n">${money((c.levy||0)+(c.wpFee||0))}${c.feeType==="Factory"?`<div class="sub">Factory</div>`:""}${partPill(r,c,"wp")}</td><td class="n">${money(c.depFee)}${c.employeeRecoverable?`<div class="sub">employee</div>`:""}</td>
     <td class="n">${c.lateFine?`<span style="color:var(--red)">${money(c.lateFine)}</span>`:"—"}${c.deportRisk?`<div class="sub" style="color:var(--red)">3rd offense</div>`:""}</td>
     <td class="n"><b>${money(c.total)}</b></td><td>${statusPill(s)}</td><td>${nextStepBtn(r,c,true)}</td></tr>`).join("")}
   </tbody><tfoot><tr><td colspan="4">Total (${list.length})</td><td class="n">${money(tot.i)}</td><td class="n">${money(tot.w)}</td><td class="n">${money(tot.d)}</td><td class="n">${money(tot.f)}</td><td class="n">${money(tot.t)}</td><td colspan="2" class="sub">Company prepaid ${money(tot.p)}</td></tr></tfoot></table>
@@ -1333,6 +1346,7 @@ function openRenewal(id,empNo){
     <div class="field"><label for="r_emp">Employee<span class="ar">الموظف</span></label><select id="r_emp" ${locked?"disabled":""}><option value="">Select…</option>${emps.map(e=>`<option value="${h(e.empNo)}" ${e.empNo===r.empNo?"selected":""}>${h(e.empNo)} — ${h(e.nameEn||e.nameAr)} — ${h(e.iqamaNo||"")}</option>`).join("")}</select></div>
     <div class="field"><label for="r_req">Request date<span class="ar">تاريخ الطلب</span></label><input id="r_req" type="date" value="${h(r.requestDate)}" ${locked?"readonly":""}></div>
     <div class="field"><label for="r_months">Renewal period<span class="ar">مدة التجديد</span></label><select id="r_months" ${locked?"disabled":""}>${[3,6,9,12].map(m=>`<option value="${m}" ${+r.months===m?"selected":""}>${m} months</option>`).join("")}</select></div>
+    <div class="field"><label for="r_fee">Levy + work permit<span class="ar">المقابل المالي ورخصة العمل</span></label><select id="r_fee" ${locked||(r.payments&&r.payments.wp&&r.payments.wp.sadadNo)?"disabled":""}>${["Standard","Factory"].map(k=>`<option value="${k}" ${(r.feeType||((empBy(r.empNo)||{}).levyExempt?"Factory":"Standard"))===k?"selected":""}>${k==="Factory"?"Factory employee":"Standard"} · ${money(wpYear(k))} a year</option>`).join("")}</select></div>
     <div class="field"><label for="r_old">Current Iqama expiry<span class="ar">تاريخ الانتهاء الحالي</span></label><input id="r_old" type="date" value="${h(r.oldExpiry||"")}" ${locked?"readonly":""}></div>
     <div class="field"><label for="r_other">Other fees (SAR)<span class="ar">رسوم أخرى</span></label><input id="r_other" type="number" step="0.01" min="0" value="${h(r.otherFees||0)}" ${locked?"readonly":""}></div>
     <div class="field"><label for="r_notes">Notes</label><input id="r_notes" value="${h(r.notes||"")}"></div>
@@ -1360,14 +1374,14 @@ function openRenewal(id,empNo){
     $("#r_calc").innerHTML=[["Coverage",`${fd(c.coverageStart)} → ${fd(c.newExpiry)}`],["New expiry (Hijri)",hj(c.newExpiry)||"—"],["Iqama fee",money(c.iqamaFee)],["Expat levy",money(c.levy)],["Work permit fee",money(c.wpFee)],["Dependents fee",money(c.depFee)+(c.employeeRecoverable?" (employee)":"")],["Late fine",money(c.lateFine)+(c.isLate?` (offense ${c.offenseNo})`:"")],["Other",money(c.otherFees)],["Payment 1: levy + work permit",money((c.levy||0)+(c.wpFee||0))],["Payment 2: Iqama fee",money(Math.round(((c.total||0)-(c.levy||0)-(c.wpFee||0))*100)/100)],["Total to pay (SADAD)",money(c.total)],["Company prepaid",money(c.companyPrepaid)],["Monthly amortization",money((c.companyPrepaid||0)/(+o.months||12))]]
       .map(([l,v])=>`<div><span>${h(l)}</span><b>${h(v)}</b></div>`).join("")+(c.deportRisk?`<div style="grid-column:1/-1;color:var(--red)"><b>3rd late offense — deportation risk under the Residency Law.</b></div>`:"")+(c.isLate?`<div style="grid-column:1/-1;color:var(--red)">The Iqama is past expiry plus the ${st.lateGraceDays}-day grace period. A late renewal fine applies.</div>`:"");
     if(e){ const pd=e.passportExpiry?E.daysBetween(t,e.passportExpiry):null, idays=e.insuranceExpiry?E.daysBetween(t,e.insuranceExpiry):null;
-      $("#r_autochk").innerHTML=`From the employee file: passport ${pd==null?"<b>not recorded</b>":pd<st.passportMinDays?`<b style="color:var(--red)">expires in ${pd} days</b>`:`valid ${pd} days`} · insurance ${idays==null?"<b>not recorded</b>":idays<0?`<b style="color:var(--red)">expired</b>`:`valid until ${fd(e.insuranceExpiry)}`} · dependents ${e.dependents||0} (${h(e.depPayer||"Employee")} pays)${e.levyExempt?" · levy exempt":""}`; }
+      $("#r_autochk").innerHTML=`From the employee file: passport ${pd==null?"<b>not recorded</b>":pd<st.passportMinDays?`<b style="color:var(--red)">expires in ${pd} days</b>`:`valid ${pd} days`} · insurance ${idays==null?"<b>not recorded</b>":idays<0?`<b style="color:var(--red)">expired</b>`:`valid until ${fd(e.insuranceExpiry)}`} · dependents ${e.dependents||0} (${h(e.depPayer||"Employee")} pays)${e.levyExempt?" · factory employee":""}`; }
   };
-  ["r_emp","r_months","r_old","r_other","r_req"].forEach(i=>$("#"+i).addEventListener("input",()=>{ if(i==="r_old") $("#r_old").dataset.auto="0"; if(i==="r_emp") $("#r_old").dataset.auto="1"; upd(); }));
+  ["r_emp","r_months","r_old","r_other","r_req","r_fee"].forEach(i=>$("#"+i).addEventListener("input",()=>{ if(i==="r_emp") $("#r_fee").value=(empBy($("#r_emp").value)||{}).levyExempt?"Factory":"Standard"; if(i==="r_old") $("#r_old").dataset.auto="0"; if(i==="r_emp") $("#r_old").dataset.auto="1"; upd(); }));
   upd();
 }
 function readRenewalForm(r){
   const e=empBy($("#r_emp").value)||{};
-  const o=Object.assign({},r,{empNo:$("#r_emp").value,requestDate:$("#r_req").value,months:+$("#r_months").value,oldExpiry:$("#r_old").value,otherFees:parseFloat($("#r_other").value)||0,notes:$("#r_notes").value.trim(),
+  const o=Object.assign({},r,{empNo:$("#r_emp").value,requestDate:$("#r_req").value,months:+$("#r_months").value,feeType:$("#r_fee").value,oldExpiry:$("#r_old").value,otherFees:parseFloat($("#r_other").value)||0,notes:$("#r_notes").value.trim(),
     checklist:{insurance:$("#r_ck_insurance").checked,passport:$("#r_ck_passport").checked,traffic:$("#r_ck_traffic").checked,mudad:$("#r_ck_mudad").checked}});
   if(!r.paymentDate&&!E.anyRenewalPart(r,"paymentDate")){ o.dependentsAtRequest=e.dependents||0; o.depPayerAtRequest=e.depPayer||"Employee"; }
   delete o._id; return o;
@@ -2242,6 +2256,7 @@ document.addEventListener("click",async ev=>{
     case "assignCC": return openAssignCC();
     case "globalSearch": return TK&&TK.openGlobal();
     case "bulkStatus": return openPickStatus();
+    case "factory": return openFactory();
     case "export": case "exportAmort": return exportAll();
     case "moreEmp": S.ui.empLimit=1e9; return render();
     case "showNoExp": S.ui.empAlert="none"; S.ui.empStatus="Active"; return go("employees");
@@ -2283,4 +2298,4 @@ const AU=window.AttendanceUI?window.AttendanceUI(MQ):null;
 window.__rerender=render; if(window.I18N) I18N.start(); render(); connect();
 })();
 </script>
-<script src="design.js?v=20261223a"></script>
+<script src="design.js?v=20261223b"></script>
