@@ -267,6 +267,20 @@
   }
   /* allowedIds: the employee's assigned branch ids. cfg.geoMode "any" = nearest active branch, "assigned" = only assigned branches.
      cfg.blockOutside = refuse the punch (instead of recording it for review) when it is not inside a zone with a usable GPS fix. */
+  /* Cost centre -> location link. Names match when they hold the same words in any order, once shared brand words are dropped. */
+  function placeWords(s) { return String(s || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase().split(/[^\u0600-\u06FFa-z0-9]+/).filter(Boolean); }
+  function matchPlace(cc, branches) {
+    var w = placeWords(cc); if (!w.length) return null;
+    var hit = (branches || []).filter(function (b) { var n = placeWords(b.name); return w.every(function (x) { return n.indexOf(x) >= 0; }); });
+    return hit.length === 1 ? hit[0].id : null;
+  }
+  /* what an employee save should change: a new cost centre brings its linked location, unless the location was changed in the same save */
+  function linkedBranch(prev, next, map) {
+    map = map || {}; var cc = (next && (next.costCentre || next.branch)) || "", old = (prev && (prev.costCentre || prev.branch)) || "";
+    var nb = (next && next.hr && next.hr.branchId) || "", ob = (prev && prev.hr && prev.hr.branchId) || "";
+    if (prev && cc === old) return nb; if (nb !== ob) return nb;
+    if (map[cc]) return map[cc]; return ob && map[old] === ob ? "" : nb;
+  }
   function allowedBranches(emp) { var r = (emp && emp.hr) || {}; var ids = [].concat(r.branchIds || [], r.branchId ? [r.branchId] : []); return ids.filter(function (x, i) { return x && ids.indexOf(x) === i; }); }
   function evaluatePunch(branches, lat, lng, accuracy, cfg, allowedIds, policy) {
     cfg = C(cfg); var best = null, bestD = null, mode = policy === "any" || policy === "assigned" ? policy : cfg.geoMode;
@@ -359,7 +373,7 @@
   var API = { DEFAULT_ATT: DEFAULT_ATT, config: C, hm: hm, fmtMin: fmtMin, dur: dur, addDays: addDays, weekday: weekday, monthDays: monthDays,
     localToday: localToday, localDate: function (ms, cfg) { return localDate(ms, C(cfg)); }, relMin: function (at, d, cfg) { return relMin(at, d, C(cfg)); }, atFor: atFor,
     resolveShift: resolveShift, day: day, board: board, month: month, payrollInputs: payrollInputs, lawWatch: lawWatch,
-    haversine: haversine, bearing: bearing, evaluatePunch: evaluatePunch, allowedBranches: allowedBranches, travelCheck: travelCheck, nextAction: nextAction,
+    haversine: haversine, bearing: bearing, evaluatePunch: evaluatePunch, allowedBranches: allowedBranches, matchPlace: matchPlace, linkedBranch: linkedBranch, travelCheck: travelCheck, nextAction: nextAction,
     fromDeviceRows: fromDeviceRows, parseLocal: parseLocal, suggestHolidays: suggestHolidays, hijriParts: hijriParts, CODES: CODES };
   if (typeof module !== "undefined" && module.exports) module.exports = API;
   root.Attendance = API;

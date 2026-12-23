@@ -250,8 +250,8 @@ window.AttendanceUI = function (MQ) {
         const m = L.map(el, { zoomControl: true, attributionControl: true, scrollWheelZoom: !!spec.wheel }); maps.push(m);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(m);
         const pts = [];
-        (spec.branches || []).forEach(b => { const c = L.circle([b.lat, b.lng], { radius: b.r, color: "#0F6B4E", weight: 2, fillColor: "#0F6B4E", fillOpacity: .12 }).addTo(m);
-          c.bindTooltip(`${h(b.name)}${b.label ? " · " + h(b.label) : ""}`, { permanent: !!spec.labels, direction: "top", className: "lm-tip" }); pts.push([b.lat, b.lng]); });
+        (spec.branches || []).forEach(b => { const c = L.circle([b.lat, b.lng], { radius: b.r, color: "#6B2D5C", weight: 2, fillColor: "#6B2D5C", fillOpacity: .16 }).addTo(m); const dot = L.circleMarker([b.lat, b.lng], { radius: 9, color: "#fff", weight: 2, fillColor: "#6B2D5C", fillOpacity: 1 }).addTo(m); if (b.id) [c, dot].forEach(x => x.on("click", () => openPlace(b.id)));
+          dot.bindTooltip(`${h(b.name)}${b.label ? " · " + h(b.label) : ""}`, { permanent: !!spec.labels, interactive: true, direction: "top", offset: [0, -8], className: "lm-tip" }); if (b.id) dot.getTooltip().on("click", () => openPlace(b.id)); pts.push([b.lat, b.lng]); });
         (spec.points || []).forEach(p => { L.circleMarker([p.lat, p.lng], { radius: 6, color: "#fff", weight: 1.5, fillColor: COL[p.s] || "#0F6B4E", fillOpacity: .95 }).addTo(m).bindPopup(h(p.t)); pts.push([p.lat, p.lng]); });
         if (spec.edit) {
           const st = spec.edit; let mk = L.marker([st.lat, st.lng], { draggable: true }).addTo(m), ci = L.circle([st.lat, st.lng], { radius: st.r, color: "#0F6B4E", fillOpacity: .15 }).addTo(m);
@@ -363,17 +363,17 @@ window.AttendanceUI = function (MQ) {
     const byB = {}; bd.rows.forEach(r => { const e = MQ.empBy(r.empNo); const id = empBranch(e) || "_"; (byB[id] = byB[id] || []).push(r); });
     const dayP = S.att.punches.filter(p => dLocal(p.at) === day && p.lat != null && p.status !== "rejected");
     const fb = U.mapFocus ? branchBy(U.mapFocus) : null;
-    const spec = { labels: true, focus: fb ? { lat: +fb.lat, lng: +fb.lng, z: (+fb.radius_m || 150) > 400 ? 15 : 17 } : null, branches: branches().map(b => { const rs = byB[b.id] || []; const pr = rs.filter(r => ["PRESENT", "LATE", "IN", "INCOMPLETE", "HALF_DAY"].includes(r.status)).length; return { lat: +b.lat, lng: +b.lng, r: +b.radius_m || 150, name: b.name, label: `${pr}/${rs.filter(r => r.shift.workday && r.status !== "LEAVE" && r.status !== "HOLIDAY").length} in` }; }),
+    const spec = { labels: true, focus: fb ? { lat: +fb.lat, lng: +fb.lng, z: (+fb.radius_m || 150) > 400 ? 15 : 17 } : null, branches: branches().map(b => { const rs = byB[b.id] || []; const pr = rs.filter(r => ["PRESENT", "LATE", "IN", "INCOMPLETE", "HALF_DAY"].includes(r.status)).length; return { id: b.id, lat: +b.lat, lng: +b.lng, r: +b.radius_m || 150, name: b.name, label: `${pr}/${rs.filter(r => r.shift.workday && r.status !== "LEAVE" && r.status !== "HOLIDAY").length} in` }; }),
       points: dayP.map(p => { const e = MQ.empBy(p.empNo); const b = branchBy(p.branchId); return { lat: +p.lat, lng: +p.lng, s: p.status, t: `${nm(e)} · ${p.kind === "in" ? "check-in" : p.kind === "out" ? "check-out" : p.kind.replace("_", " ")} ${tLocal(p.at)}\n${p.distance != null ? Math.round(p.distance) + " m from " + (b ? b.name : "branch") : ""} · ±${Math.round(p.accuracy || 0)} m` }; }) };
     const outside = dayP.filter(p => p.status === "outside" || p.status === "low_accuracy");
     return `${noBranches()}<div class="att-bar"><div class="datepick"><input type="date" id="attDay" value="${h(day)}" max="${h(todayL())}"></div><div class="seg" role="group" aria-label="Zoom to branch"><button data-a="mapFocus" data-v="" aria-pressed="${!fb}">All branches</button>${branches().map(b => `<button data-a="mapFocus" data-v="${h(b.id)}" aria-pressed="${fb && fb.id === b.id}">${h(b.name)}</button>`).join("")}</div><span class="sub">Green circles are branch check-in zones. Dots are punches: green inside the zone, red outside, gold weak GPS.</span><span class="spacer"></span>${canEdit() ? `<button class="btn" data-a="brEdit">Add branch</button>` : ""}</div>
     <div class="panel" style="padding:0;overflow:hidden;margin-bottom:16px"><div data-lmap='${h(JSON.stringify(spec))}' data-key="live" style="height:min(62vh,560px)"></div></div>
     <div class="grid3">${branches().map(b => { const rs = byB[b.id] || []; const k = { in: 0, late: 0, miss: 0, out: 0 };
       rs.forEach(r => { if (["PRESENT", "LATE", "IN", "INCOMPLETE", "HALF_DAY"].includes(r.status)) k.in++; if (r.lateMin > 0) k.late++; if (r.status === "NOT_IN" || r.status === "ABSENT") k.miss++; if (r.flags.includes("REVIEW")) k.out++; });
-      return `<div class="panel"><h2>${h(b.name)}<span class="spacer"></span><span class="pill ${b.active === false ? "p-grey" : "p-green"}">${b.active === false ? "Inactive" : (b.radius_m || 150) + " m zone"}</span></h2>
+      return `<div class="panel place" data-a="place" data-v="${h(b.id)}" role="button" tabindex="0"><h2>${h(b.name)}<span class="spacer"></span><span class="pill ${b.active === false ? "p-grey" : "p-green"}">${b.active === false ? "Inactive" : (b.radius_m || 150) + " m zone"}</span></h2>
         <div class="me-stats"><div><b>${k.in}</b><span>In</span></div><div><b>${k.late}</b><span>Late</span></div><div><b>${k.miss}</b><span>Missing</span></div><div><b style="color:${k.out ? "var(--red)" : "inherit"}">${k.out}</b><span>Outside</span></div></div>
-        <div class="row" style="margin-top:12px"><span class="sub">${rs.length} staff assigned</span><span class="spacer"></span><button class="btn sm" data-a="attGoBranch" data-v="${h(b.id)}">See staff</button>${canEdit() ? `<button class="btn sm" data-a="brEdit" data-v="${h(b.id)}">Edit zone</button>` : ""}</div></div>`; }).join("")}
-      ${byB._ && byB._.length ? `<div class="panel"><h2>No branch assigned<span class="spacer"></span><span class="pill p-amber">${byB._.length}</span></h2><div class="sub">These employees can check in at any branch zone. Assign each one in Shifts &amp; Branches.</div><div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn sm" data-nav="attsetup">Assign</button></div></div>` : ""}</div>
+        <div class="row" style="margin-top:12px"><span class="sub">${rs.length} staff assigned</span><span class="spacer"></span>${canEdit() ? `<button class="btn sm" data-a="brEdit" data-v="${h(b.id)}">Edit zone</button><button class="btn sm pri" data-a="place" data-v="${h(b.id)}">Add employees</button>` : `<button class="btn sm" data-a="attGoBranch" data-v="${h(b.id)}">See staff</button>`}</div></div>`; }).join("")}
+      ${byB._ && byB._.length ? `<div class="panel"><h2>No branch assigned<span class="spacer"></span><span class="pill p-amber">${byB._.length}</span></h2><div class="sub">These employees can check in at any branch zone. Click a location to add its employees.</div><div class="row" style="margin-top:12px"><span class="spacer"></span></div></div>` : ""}</div>${ccPanel()}
     ${outside.length ? `<div class="panel" style="padding:0;margin-top:16px"><div style="padding:16px 18px 6px"><h2>Punches outside a zone today <small>خارج النطاق</small></h2></div>${punchTable(outside, true)}</div>` : ""}`;
   }
   function punchTable(list, withWho) {
@@ -530,11 +530,11 @@ window.AttendanceUI = function (MQ) {
     const c = cfg(), sh = c.shifts, emps = staff(); const year = +todayL().slice(0, 4); const hol = (c.holidays || []).slice().sort((a, b) => a.date.localeCompare(b.date));
     const useCnt = id => emps.filter(e => ((e.hr && e.hr.shiftId) || c.defaultShiftId) === id).length;
     const DN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]; const ro = !canEdit();
-    const spec = { labels: true, branches: branches().map(b => ({ lat: +b.lat, lng: +b.lng, r: +b.radius_m || 150, name: b.name })) };
+    const spec = { labels: true, branches: branches().map(b => ({ id: b.id, lat: +b.lat, lng: +b.lng, r: +b.radius_m || 150, name: b.name })) };
     return `<div class="grid2">
       <div class="panel" style="padding:0"><div style="padding:16px 18px 6px"><h2>Branch check-in zones <small>نطاقات الفروع</small><span class="spacer"></span>${ro ? "" : `<button class="btn sm pri" data-a="brEdit">Add branch</button>`}</h2></div>
         ${branches().length ? `<div data-lmap='${h(JSON.stringify(spec))}' data-key="setup" style="height:240px"></div>` : ""}
-        <div class="tbl-wrap" style="border:0;border-radius:0"><table><thead><tr><th>Branch</th><th class="n">Zone</th><th class="n">Staff</th><th>Location</th><th></th></tr></thead><tbody>${branches().map(b => `<tr><td><b>${h(b.name)}</b><div class="sub">${h(b.id)}${b.active === false ? " · inactive" : ""}</div></td><td class="n">${h(b.radius_m || 150)} m</td><td class="n">${emps.filter(e => empBranch(e) === b.id).length}</td><td class="mono" style="font-size:12px">${(+b.lat).toFixed(5)}, ${(+b.lng).toFixed(5)}</td><td>${ro ? "" : `<button class="btn sm" data-a="brEdit" data-v="${h(b.id)}">Edit</button>`}</td></tr>`).join("")}</tbody></table>${branches().length ? "" : `<div class="empty"><b>No branches yet</b>Add each branch with its location and a check-in radius (150 m suits most offices; use more for warehouses and yards).</div>`}</div></div>
+        <div class="tbl-wrap" style="border:0;border-radius:0"><table><thead><tr><th>Branch</th><th class="n">Zone</th><th class="n">Staff</th><th>Location</th><th></th></tr></thead><tbody>${branches().map(b => `<tr><td><button class="linkish" data-a="place" data-v="${h(b.id)}"><b>${h(b.name)}</b></button><div class="sub">${h(b.id)}${b.active === false ? " · inactive" : ""}</div></td><td class="n">${h(b.radius_m || 150)} m</td><td class="n">${emps.filter(e => empBranch(e) === b.id).length}</td><td class="mono" style="font-size:12px">${(+b.lat).toFixed(5)}, ${(+b.lng).toFixed(5)}</td><td>${ro ? "" : `<button class="btn sm" data-a="brEdit" data-v="${h(b.id)}">Edit</button>`}</td></tr>`).join("")}</tbody></table>${branches().length ? "" : `<div class="empty"><b>No branches yet</b>Add each branch with its location and a check-in radius (150 m suits most offices; use more for warehouses and yards).</div>`}</div></div>
       <div class="panel"><h2>Location rules <small>قواعد الموقع</small></h2><div class="fgrid">
         <div class="field"><label for="r_geo">Where can an employee check in?</label><select id="r_geo" ${ro ? "disabled" : ""}><option value="any" ${c.geoMode !== "assigned" ? "selected" : ""}>At any branch zone</option><option value="assigned" ${c.geoMode === "assigned" ? "selected" : ""}>Only at their assigned branch</option></select></div>
         <div class="field"><label for="r_blk">Outside the zone</label><select id="r_blk" ${ro ? "disabled" : ""}><option value="0" ${!c.blockOutside ? "selected" : ""}>Record it and send to HR review</option><option value="1" ${c.blockOutside ? "selected" : ""}>Refuse the check-in</option></select></div>
@@ -554,7 +554,7 @@ window.AttendanceUI = function (MQ) {
         <div class="field"><label for="r_tf">Attendance tracking starts on</label><input id="r_tf" type="date" value="${h(cfgRaw().trackingFrom)}" ${ro ? "disabled" : ""}></div>
         <div class="field"><label>Weekend</label><div class="row" style="gap:4px">${DN.map((d, i) => `<label class="chip" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" class="r_we" value="${i}" ${c.weekend.includes(i) ? "checked" : ""} ${ro ? "disabled" : ""}>${d}</label>`).join("")}</div></div>
       </div>${ro ? "" : `<div class="row" style="margin-top:14px"><span class="spacer"></span><button class="btn pri" data-a="saveRules">Save rules</button></div>`}</div></div>
-    <div class="panel" style="padding:0;margin-bottom:16px"><div style="padding:16px 18px 6px"><h2>Shifts <small>الورديات</small><span class="spacer"></span>${ro ? "" : `<button class="btn sm pri" data-a="shEdit">Add shift</button>`}</h2></div>
+    ${ccPanel()}<div class="panel" style="padding:0;margin-bottom:16px"><div style="padding:16px 18px 6px"><h2>Shifts <small>الورديات</small><span class="spacer"></span>${ro ? "" : `<button class="btn sm pri" data-a="shEdit">Add shift</button>`}</h2></div>
       <div class="tbl-wrap" style="border:0;border-radius:0"><table><thead><tr><th>Shift</th><th>Hours</th><th class="n">Break</th><th class="n">Grace</th><th>Workdays</th><th class="n">Staff</th><th></th></tr></thead><tbody>${sh.map(s => `<tr><td><b>${h(s.name || s.id)}</b><div class="sub">${h(s.id)}${s.id === c.defaultShiftId ? " · default" : ""}${s.flexible ? " · flexible" : ""}</div></td><td class="mono">${h(s.start)}–${h(s.end)}${A.hm(s.end) <= A.hm(s.start) ? " (+1)" : ""}</td><td class="n">${h(s.breakMin || 0)}m</td><td class="n">${s.flexible ? "—" : h(s.graceMin != null ? s.graceMin : c.graceMin) + "m"}</td><td>${(s.days || []).map(d => T(DN[d])).join(" ")}</td><td class="n">${useCnt(s.id)}</td><td>${ro ? "" : `<button class="btn sm" data-a="shEdit" data-v="${h(s.id)}">Edit</button>`}</td></tr>`).join("")}</tbody></table></div></div>
     <div class="grid2">
       <div class="panel"><h2>Public holidays ${year} <small>العطل الرسمية</small><span class="spacer"></span>${ro ? "" : `<button class="btn sm" data-a="holFill" data-v="${year}">Fill ${year} from Umm al-Qura</button><button class="btn sm" data-a="holFill" data-v="${year + 1}">${year + 1}</button>`}</h2>
@@ -584,12 +584,57 @@ window.AttendanceUI = function (MQ) {
       <div class="row" style="margin:10px 0 4px"><input id="au_e" class="sel" type="email" placeholder="name@example.com" style="flex:1;min-width:190px"><select id="au_r" class="sel">${ROLES.map(r => `<option value="${r}">${h(T(r[0].toUpperCase() + r.slice(1)))}</option>`).join("")}</select><input id="au_n" class="sel" placeholder="EMP-0001" style="width:110px">${branchSel("au_b", "", "Branch…")}<button class="btn sm pri" data-a="auAdd">Add</button></div></div>
       <div class="tbl-wrap" style="border:0;border-radius:0"><table><thead><tr><th>Email</th><th>Role</th><th>Employee</th><th>Branch</th><th></th></tr></thead><tbody>${users.map(u => { const e = u.emp_no ? MQ.empBy(u.emp_no) : null, b = branchBy(u.branch_id); return `<tr><td>${h(u.email)}</td><td>${h(T(u.role[0].toUpperCase() + u.role.slice(1)))}</td><td>${e ? who(e) : h(u.emp_no || "—")}</td><td>${h(b ? b.name : "—")}</td><td>${u.email === MQ.uid ? `<span class="sub">You</span>` : `<button class="btn sm" data-a="auDel" data-v="${h(u.email)}">Remove</button>`}</td></tr>`; }).join("")}</tbody></table></div></div>` : ""}`;
   }
-  function openBranch(id) {
-    const b0 = id ? branchBy(id) : null; const b = Object.assign({ id: "", name: "", lat: "", lng: "", radius_m: 150, active: true }, b0 || {});
+  /* ---------- cost centre <-> location ---------- */
+  const ccMap = () => (S.attCfg && S.attCfg.ccBranch) || {};
+  const ccOf = e => MQ.E.costCentre(e);
+  const ENDED = /exit|transfer|left|terminat|abscond|resign/i;
+  const linkable = () => S.employees.filter(e => !ENDED.test(e.status || "")).sort((a, b) => nm(a).localeCompare(nm(b)));
+  async function saveMany(list, change) { let n = 0; for (let i = 0; i < list.length; i += 6) { await Promise.all(list.slice(i, i + 6).map(async e => { const o = JSON.parse(JSON.stringify(e)); delete o._id; o.hr = Object.assign({}, o.hr || {}); change(o); await put("employees", o.empNo, o); n++; })); } return n; }
+  /* link one cost centre to a location ("" = unlink); its employees move with it at once */
+  async function linkCc(cc, bid) {
+    const old = ccMap()[cc] || "", map = Object.assign({}, ccMap()); if (bid) map[cc] = bid; else delete map[cc];
+    await saveCfg({ ccBranch: map });
+    const list = linkable().filter(e => ccOf(e) === cc && (bid ? empBranch(e) !== bid : old && empBranch(e) === old));
+    return saveMany(list, o => { if (bid) o.hr.branchId = bid; else delete o.hr.branchId; });
+  }
+  const centres = () => { const m = {}; linkable().forEach(e => { const c = ccOf(e); if (c) m[c] = (m[c] || 0) + 1; }); (S.contracts || []).forEach(c => { const v = c.costCentre || c.branch; if (v && !m[v]) m[v] = 0; }); return Object.keys(m).sort((a, b) => m[b] - m[a]).map(c => ({ c, n: m[c] })); };
+  const matches = () => centres().map(x => ({ c: x.c, id: ccMap()[x.c] ? null : A.matchPlace(x.c, branches()) })).filter(x => x.id);
+  function ccPanel() {
+    if (!branches().length || !canEdit()) return ""; const list = centres(), map = ccMap(), miss = linkable().filter(e => !ccOf(e)).length, mt = matches();
+    return `<div class="panel" style="margin:16px 0" data-notk><h2>Cost centres and locations<span class="spacer"></span>${mt.length ? `<button class="btn sm pri" data-a="ccMatch">Link ${mt.length} matching names</button>` : ""}</h2>
+      <div class="sub">Choose the location of each cost centre. All its employees are linked at once, and anyone added to it later is linked too.</div>
+      <div class="cclist">${list.map(x => `<div><span><b class="no-tr">${h(x.c)}</b><span class="sub">${x.n} employees</span></span><select class="sel ccsel" data-cc="${h(x.c)}" aria-label="${h(x.c)}"><option value="">Not linked</option>${branches().map(b => `<option value="${h(b.id)}" ${map[x.c] === b.id ? "selected" : ""}>${h(b.name)}</option>`).join("")}</select>${map[x.c] ? "" : `<button class="btn sm" data-a="ccNew" data-v="${h(x.c)}">New location</button>`}</div>`).join("")}</div>
+      ${miss ? `<div class="warnbox row" style="margin-top:14px"><span>${miss} employees have no cost centre</span><span class="spacer"></span><button class="btn sm" data-act="assignCC">Set cost centres</button></div>` : ""}</div>`;
+  }
+  async function ccMatch() { const mt = matches(); let n = 0; for (const x of mt) n += await linkCc(x.c, x.id); toast(`${n} employees linked`); MQ.renderNow(); }
+  /* one location: tick a cost centre or an employee and it is saved straight away */
+  function openPlace(id) {
+    const b = branchBy(id); if (!b) return; if (!canEdit()) { U.attBr = id; return MQ.go("att"); }
+    const all = linkable().sort((x, y) => (empBranch(y) === id) - (empBranch(x) === id) || (!empBranch(y)) - (!empBranch(x)));
+    openModal(b.name, `<div class="row"><span class="sub" id="pl_n"></span><span class="spacer"></span><button class="btn sm" data-a="attGoBranch" data-v="${h(id)}" data-close="1">Attendance here</button><button class="btn sm" data-a="brEdit" data-v="${h(id)}">Edit zone</button></div>
+      <div><div class="sub" style="margin-bottom:8px">Cost centres at this location</div><div class="chips" id="pl_cc" style="margin:0"></div></div>
+      <div class="field"><label for="pl_q">Employees: tick to add, untick to remove. Saved at once.</label><input id="pl_q" type="search" placeholder="Search name, iqama, emp no…"></div>
+      <div id="pl_rows" class="plrows">${all.map(e => `<label data-s="${h([e.empNo, e.hrNo, e.nameEn, e.nameAr, e.iqamaNo, ccOf(e), e.jobTitle].join(" ").toLowerCase())}"><input type="checkbox" value="${h(e.empNo)}" ${empBranch(e) === id ? "checked" : ""}><span><b>${h(e.nameAr || e.nameEn)}</b><span class="sub">${h([e.empNo, e.jobTitle].filter(Boolean).join(" · "))}</span></span><span class="sub pl_t"></span></label>`).join("")}</div>`, [{ label: "Done", cls: "pri", fn: () => { closeModal(); MQ.renderNow(); } }]);
+    const paint = () => { const map = ccMap(); if (!$("#pl_rows")) return;
+      $("#pl_n").textContent = `${linkable().filter(e => empBranch(e) === id).length} employees`;
+      $("#pl_cc").innerHTML = centres().filter(x => x.n || map[x.c]).map(x => `<button type="button" class="chip" data-c="${h(x.c)}" aria-pressed="${map[x.c] === id}">${h(x.c)} <b>${x.n}</b></button>`).join("");
+      document.querySelectorAll("#pl_rows label").forEach(l => { const i = l.querySelector("input"), e = MQ.empBy(i.value); if (!e) return; const o = branchBy(empBranch(e)); if (!i.disabled) i.checked = empBranch(e) === id; l.querySelector(".pl_t").textContent = [ccOf(e), o && o.id !== id ? o.name : ""].filter(Boolean).join(" · "); }); };
+    const settle = () => new Promise(r => setTimeout(r, 60));
+    $("#pl_cc").addEventListener("click", async ev => { const t = ev.target.closest("[data-c]"); if (!t || t.disabled) return; const on = t.getAttribute("aria-pressed") !== "true"; document.querySelectorAll("#pl_cc button").forEach(x => { x.disabled = true; });
+      try { const n = await linkCc(t.dataset.c, on ? id : ""); toast(on ? `${n} employees linked` : `${n} employees unlinked`); } catch (x) { toast("Not saved: " + errMsg(x)); } await settle(); paint(); });
+    $("#pl_rows").addEventListener("change", async ev => { const i = ev.target, e = MQ.empBy(i.value); if (!e) return; const on = i.checked; i.disabled = true;
+      const mine = Object.keys(ccMap()).filter(c => ccMap()[c] === id), fill = on && !ccOf(e) && mine.length === 1 ? mine[0] : "";
+      try { await saveMany([e], o => { if (on) o.hr.branchId = id; else delete o.hr.branchId; if (fill) o.costCentre = fill; }); toast(fill ? `Saved. Cost centre set to ${fill}` : "Saved"); } catch (x) { i.checked = !on; toast("Not saved: " + errMsg(x)); }
+      await settle(); i.disabled = false; paint(); });
+    $("#pl_q").addEventListener("input", ev => { const q = ev.target.value.trim().toLowerCase(); document.querySelectorAll("#pl_rows label").forEach(l => { l.hidden = !!q && !l.dataset.s.includes(q); }); });
+    paint();
+  }
+  function openBranch(id, forCc) {
+    const b0 = id ? branchBy(id) : null; const b = Object.assign({ id: "", name: forCc || "", lat: "", lng: "", radius_m: 150, active: true }, b0 || {});
     const start = { lat: +b.lat || 24.7136, lng: +b.lng || 46.6753, r: +b.radius_m || 150 };
     openModal(b0 ? `Branch zone · ${b.name}` : "New branch zone · فرع جديد", `<div class="sub">Click the map or drag the pin to the branch entrance, then set the radius. Paste coordinates or a Google Maps link if you have one.</div>
       <div class="mapbox" style="height:280px" id="brMap" data-lmap='${h(JSON.stringify({ edit: start, wheel: true }))}'></div>
-      <div class="fgrid"><div class="field"><label for="br_id">Code</label><input id="br_id" value="${h(b.id)}" ${b0 ? "readonly" : ""} placeholder="RUH"></div><div class="field"><label for="br_n">Name</label><input id="br_n" value="${h(b.name)}" placeholder="Riyadh HQ"></div>
+      <div class="fgrid"><div class="field"><label for="br_id">Code (optional)</label><input id="br_id" value="${h(b.id)}" ${b0 ? "readonly" : ""} placeholder="RUH"></div><div class="field"><label for="br_n">Name</label><input id="br_n" value="${h(b.name)}" placeholder="Riyadh HQ"></div>
         <div class="field"><label for="br_r">Radius (m): <b id="br_rv">${h(b.radius_m)}</b></label><input id="br_r" type="range" min="30" max="1500" step="10" value="${h(b.radius_m)}"></div>
         <div class="field"><label for="br_a">Status</label><select id="br_a"><option value="1" ${b.active !== false ? "selected" : ""}>Active</option><option value="0" ${b.active === false ? "selected" : ""}>Inactive</option></select></div>
         <div class="field"><label for="br_lat">Latitude</label><input id="br_lat" value="${h(b.lat === "" ? "" : (+b.lat).toFixed(6))}" inputmode="decimal"></div><div class="field"><label for="br_lng">Longitude</label><input id="br_lng" value="${h(b.lng === "" ? "" : (+b.lng).toFixed(6))}" inputmode="decimal"></div>
@@ -597,9 +642,9 @@ window.AttendanceUI = function (MQ) {
       [{ label: "Use my current location", fn: async () => { const p = await locate(true); if (p && !p.err) { $("#br_lat").value = p.lat.toFixed(6); $("#br_lng").value = p.lng.toFixed(6); const m = $("#brMap"); if (m && m._move) m._move(p.lat, p.lng); toast(`Location set (±${Math.round(p.acc)} m)`); } else toast((p && p.err) || "Location unavailable"); } },
        { label: "Save zone", cls: "pri", fn: async () => {
         const o = { id: ($("#br_id").value || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, ""), name: $("#br_n").value.trim(), lat: parseFloat($("#br_lat").value), lng: parseFloat($("#br_lng").value), radius_m: Math.round(+$("#br_r").value), active: $("#br_a").value === "1" };
-        if (!o.id || !o.name) { toast("Enter a code and a name."); return; } if (!(o.lat >= -90 && o.lat <= 90 && o.lng >= -180 && o.lng <= 180)) { toast("Set the location on the map."); return; }
+        if (!o.name) { toast("Enter the location name."); return; } if (!b0 && !/[A-Z0-9]/.test(o.id)) { let k = branches().length + 1; while (branchBy("LOC-" + k)) k++; o.id = "LOC-" + k; } if (!(o.lat >= -90 && o.lat <= 90 && o.lng >= -180 && o.lng <= 180)) { toast("Set the location on the map."); return; }
         if (!b0 && branchBy(o.id)) { toast("That code is already used."); return; }
-        try { await saveBranch(o); closeModal(); toast("Branch zone saved"); MQ.render(); } catch (x) { toast("Not saved: " + errMsg(x)); } } }]);
+        try { await saveBranch(o); const n = forCc ? await linkCc(forCc, o.id) : 0; closeModal(); toast(forCc ? `Location saved. ${n} employees linked` : "Branch zone saved"); MQ.render(); } catch (x) { toast("Not saved: " + errMsg(x)); } } }]);
     $("#br_r").addEventListener("input", ev => { $("#br_rv").textContent = ev.target.value; const m = $("#brMap"); if (m && m._setR) m._setR(+ev.target.value); });
     $("#br_paste").addEventListener("input", ev => { const v = ev.target.value; const mm = v.match(/@?(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/) || v.match(/[?&](?:q|ll|query)=(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/);
       if (mm) { $("#br_lat").value = (+mm[1]).toFixed(6); $("#br_lng").value = (+mm[2]).toFixed(6); const m = $("#brMap"); if (m && m._move) m._move(+mm[1], +mm[2]); } });
@@ -735,7 +780,7 @@ window.AttendanceUI = function (MQ) {
         case "attDayStep": U.attDay = A.addDays(U.attDay || todayL(), +d.v); if (U.attDay > todayL()) U.attDay = todayL(); return MQ.renderNow();
         case "attToday": U.attDay = todayL(); return MQ.renderNow();
         case "mapFocus": U.mapFocus = d.v || ""; delete U.mv_live; return MQ.renderNow();
-        case "attGoBranch": U.attBr = d.v; U.attF = ""; return MQ.go("att");
+        case "attGoBranch": closeModal(); U.attBr = d.v; U.attF = ""; return MQ.go("att");
         case "day": return openDay(d.emp, d.d);
         case "manual": return openManual("", U.attDay || todayL());
         case "addOut": return openManual(d.emp, d.d, "out", d.v);
@@ -748,6 +793,9 @@ window.AttendanceUI = function (MQ) {
         case "lawRun": t.disabled = true; t.textContent = "Checking…"; return setTimeout(lawRun, 30);
         case "sheetXlsx": return sheetXlsx();
         case "toPayroll": return toPayroll();
+        case "place": return openPlace(d.v);
+        case "ccMatch": return ccMatch();
+        case "ccNew": return openBranch("", d.v);
         case "brEdit": return openBranch(d.v);
         case "shEdit": return openShift(d.v);
         case "saveRules": await saveCfg({ geoMode: $("#r_geo").value, blockOutside: $("#r_blk").value === "1", accuracyTolerance: $("#r_tol").value === "1", deviceLock: $("#r_dev").value === "1", selfie: $("#r_sf").value === "1", maxAccuracyM: +$("#r_acc").value || 100, countOutside: $("#r_out").value === "1",
@@ -792,6 +840,7 @@ window.AttendanceUI = function (MQ) {
     if (id === "attBr") { U.attBr = v; MQ.renderNow(); return true; }
     if (id === "attDept") { U.attDept = v; MQ.renderNow(); return true; }
     if (id === "asgDept") { U.asgDept = v; MQ.renderNow(); return true; }
+    if (el.classList && el.classList.contains("ccsel")) { el.disabled = true; linkCc(el.dataset.cc, v).then(n => { toast(v ? `${n} employees linked` : `${n} employees unlinked`); MQ.renderNow(); }).catch(x => { toast("Not saved: " + errMsg(x)); MQ.renderNow(); }); return true; }
     if (el.classList && el.classList.contains("asg")) { setEmpHr(el.dataset.emp, { [el.dataset.k]: el.dataset.k === "muslim" ? (v === "yes" ? true : "") : v.trim() }).then(() => toast("Saved")).catch(x => toast("Not saved: " + errMsg(x))); return true; }
     return false;
   }

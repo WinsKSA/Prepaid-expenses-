@@ -202,4 +202,16 @@ t('employee punch policy overrides the company rule', () => {
   const off = A.evaluatePunch(two, 24.7, 46.7, 10, {}, [], 'none'); assert.strictEqual(off.blocked, true);
 });
 
+t('cost centres find their location by name, never by guess', () => {
+  const b = [{ id: '1', name: 'نخلة لاونج الواحة' }, { id: '2', name: 'نخلة لاونج البستان' }, { id: '3', name: 'نخلة برو الساحل' }];
+  assert.strictEqual(A.matchPlace('الواحة لاونج', b), '1'); assert.strictEqual(A.matchPlace('البستان لاونج', b), '2');
+  assert.strictEqual(A.matchPlace('نخلة كافيه', b), null); assert.strictEqual(A.matchPlace('نخلة', b), null); assert.strictEqual(A.matchPlace('', b), null);
+});
+t('a new cost centre brings its location; a manual location is kept', () => {
+  const m = { X: '1', Y: '2' }, e = (c, br) => ({ costCentre: c, hr: br ? { branchId: br } : {} });
+  assert.strictEqual(A.linkedBranch(e('X', '1'), e('Y', '1'), m), '2'); assert.strictEqual(A.linkedBranch(null, e('X'), m), '1');
+  assert.strictEqual(A.linkedBranch(e('X', '1'), e('Z', '1'), m), ''); assert.strictEqual(A.linkedBranch(e('X', '1'), e('X', '3'), m), '3');
+  assert.strictEqual(A.linkedBranch(e('X', '1'), e('Y', '3'), m), '3'); assert.strictEqual(A.linkedBranch(e('X', '3'), e('X', '3'), m), '3');
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);

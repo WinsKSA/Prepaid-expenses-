@@ -150,3 +150,16 @@ body.ess .rail::after{content:"";flex:1}body.ess .tools{order:2}
 @media print{.rail,.nav,.tabbar{display:none!important}}
 
 @media (max-width:460px){.brand>div{display:none}.tools #gsBtn{padding:0 10px}.tools .bell{padding:0 8px}}
+
+/* maps stay inside their own box: nothing in them may cover a dialog, the header or a list */
+[data-lmap]{isolation:isolate;position:relative;z-index:0}
+.overlay{z-index:1000}#toastRoot,.toast{z-index:1100}
+.lm-tip{cursor:pointer}
+.place{cursor:pointer}.place:hover{background:var(--surface-2)}.place:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:0 32px;margin-top:10px}
+.cclist>div{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.cclist>div>span{flex:1;min-width:0}.cclist .sub{display:block}.cclist select{max-width:190px}
+.plrows{max-height:46vh;overflow:auto}
+.plrows label{display:flex;align-items:center;gap:12px;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.plrows label[hidden]{display:none}.plrows label:hover{background:var(--surface-2)}
+.plrows input{width:20px;height:20px;flex:none;accent-color:var(--accent)}.plrows label>span:nth-child(2){flex:1;min-width:0}.plrows label>span .sub{display:block}

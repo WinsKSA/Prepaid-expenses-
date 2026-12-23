@@ -465,8 +465,8 @@ body.ess .main{padding-bottom:40px}
 .mapbox{border-radius:12px;overflow:hidden;border:1px solid var(--line);height:220px;background:var(--surface-2)}
 .mapbox iframe{width:100%;height:100%;border:0;display:block}
 </style>
-<link rel="stylesheet" href="design.css?v=20261223g">
-<link rel="stylesheet" href="theme.css?v=20261223g">
+<link rel="stylesheet" href="design.css?v=20261223h">
+<link rel="stylesheet" href="theme.css?v=20261223h">
 
 <div class="shell">
   <aside class="rail">
@@ -501,19 +501,19 @@ body.ess .main{padding-bottom:40px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
-<script src="config.js?v=20261223g"></script>
-<script src="engine.js?v=20261223g"></script>
-<script src="io.js?v=20261223g"></script>
-<script src="lease.js?v=20261223g"></script>
-<script src="rental.js?v=20261223g"></script>
-<script src="hr.js?v=20261223g"></script>
-<script src="attendance.js?v=20261223g"></script>
-<script src="attendance_ui.js?v=20261223g"></script>
-<script src="tablekit.js?v=20261223g"></script>
-<script src="ocr.js?v=20261223g"></script>
-<script src="i18n_ar.js?v=20261223g"></script>
-<script src="i18n_att_ar.js?v=20261223g"></script>
-<script src="i18n_ar2.js?v=20261223g"></script>
+<script src="config.js?v=20261223h"></script>
+<script src="engine.js?v=20261223h"></script>
+<script src="io.js?v=20261223h"></script>
+<script src="lease.js?v=20261223h"></script>
+<script src="rental.js?v=20261223h"></script>
+<script src="hr.js?v=20261223h"></script>
+<script src="attendance.js?v=20261223h"></script>
+<script src="attendance_ui.js?v=20261223h"></script>
+<script src="tablekit.js?v=20261223h"></script>
+<script src="ocr.js?v=20261223h"></script>
+<script src="i18n_ar.js?v=20261223h"></script>
+<script src="i18n_att_ar.js?v=20261223h"></script>
+<script src="i18n_ar2.js?v=20261223h"></script>
 <script>
 /* Language layer: translates rendered text nodes + attributes when Arabic is on; flips the page to RTL. */
 (function(){
@@ -596,6 +596,8 @@ async function put(col,id,data){
   if(!db){ toast("This copy is not connected, so nothing was saved. Open the live Google web app."); throw new Error("no db"); }
   const clean = JSON.parse(JSON.stringify(data));
   clean.updatedAt = new Date().toISOString();
+  /* the cost centre brings its linked attendance location with it, wherever it was changed */
+  if(col==="employees"&&window.Attendance&&Attendance.linkedBranch){ const b=Attendance.linkedBranch(empBy(id),clean,(S.attCfg||{}).ccBranch), had=(clean.hr||{}).branchId||""; if(b!==had){ clean.hr=Object.assign({},clean.hr||{}); if(b) clean.hr.branchId=b; else delete clean.hr.branchId; } }
   try{ await db.collection(col).doc(safeId(id)).set(clean); if(col!=="config"||id==="settings") gsSoon(); }
   catch(e){
     if(e&&e.code==="unavailable"){ await new Promise(r=>setTimeout(r,400+Math.random()*600)); return db.collection(col).doc(safeId(id)).set(clean); }
@@ -1632,7 +1634,7 @@ function vLeases(){
   </div>
   <div class="panel" style="padding:0"><div style="padding:16px 18px 0"><h2>Lease register <small>سجل عقود الإيجار</small></h2></div>
    <div class="tbl-wrap only-desk" style="border:0;border-radius:0 0 14px 14px"><table><thead><tr><th>Lease</th><th>Branch</th><th>Model</th><th>Term</th><th class="n">Monthly cost</th><th class="n">Annual cost</th><th>Next payment</th><th class="n">Overdue</th><th>Notice deadline</th>${T.liability>0?`<th class="n">Liability</th><th class="n">ROU NBV</th>`:""}</tr></thead><tbody>
-   ${rows.map(r=>`<tr class="clk" data-lease="${h(r.id)}"><td class="mono">${h(r.id)}</td><td>${h(r.branch)}</td><td><span class="pill p-grey">${h(MODEL_LBL[r.model]||r.model)}</span></td><td>${h(r.termMonths)} m<div class="sub">${h(r.remainingMonths)} m left</div></td><td class="n">${money(r.monthlyCost)}</td><td class="n">${money(r.annualCost)}</td><td>${r.nextPayment&&r.nextPayment.date?`${fd(r.nextPayment.date)}<div class="sub mono">${money(r.nextPayment.amount)}</div>`:"—"}</td><td class="n">${r.overdueAmount?`<span style="color:var(--red)">${money(r.overdueAmount)}</span>`:"—"}</td><td>${r.noticeDeadline?`${fd(r.noticeDeadline)}<div>${daysPill(E.daysBetween(t,r.noticeDeadline))}</div>`:"—"}</td>${T.liability>0?`<td class="n">${r.liability!=null?money(r.liability):"—"}</td><td class="n">${r.rouNbv!=null?money(r.rouNbv):"—"}</td>`:""}</tr>`).join("")}
+   ${rows.map(r=>`<tr class="clk" data-lease="${h(r.id)}"><td class="mono">${h(r.id)}</td><td>${h(r.branch)}</td><td><span class="pill p-grey">${h(MODEL_LBL[r.model]||r.model)}</span></td><td>${h(r.termMonths)} mo<div class="sub">${h(r.remainingMonths)} m left</div></td><td class="n">${money(r.monthlyCost)}</td><td class="n">${money(r.annualCost)}</td><td>${r.nextPayment&&r.nextPayment.date?`${fd(r.nextPayment.date)}<div class="sub mono">${money(r.nextPayment.amount)}</div>`:"—"}</td><td class="n">${r.overdueAmount?`<span style="color:var(--red)">${money(r.overdueAmount)}</span>`:"—"}</td><td>${r.noticeDeadline?`${fd(r.noticeDeadline)}<div>${daysPill(E.daysBetween(t,r.noticeDeadline))}</div>`:"—"}</td>${T.liability>0?`<td class="n">${r.liability!=null?money(r.liability):"—"}</td><td class="n">${r.rouNbv!=null?money(r.rouNbv):"—"}</td>`:""}</tr>`).join("")}
    </tbody></table></div>
    <div class="mlist only-mob" style="padding:0 12px 12px">${rows.map(r=>`<button class="mcard" data-lease="${h(r.id)}"><span class="t">${h(r.branch)}</span><span class="r"><span class="pill p-grey">${h(MODEL_LBL[r.model]||r.model)}</span></span><span class="s"><span>${money0(r.monthlyCost)} SAR / month</span>${r.nextPayment&&r.nextPayment.date?`<span>next ${fd(r.nextPayment.date)}</span>`:""}${r.overdueAmount?`<span style="color:var(--red)">overdue ${money0(r.overdueAmount)}</span>`:""}</span></button>`).join("")}</div>
   </div>`;
@@ -2384,4 +2386,4 @@ const AU=window.AttendanceUI?window.AttendanceUI(MQ):null;
 window.__rerender=render; if(window.I18N) I18N.start(); render(); connect();
 })();
 </script>
-<script src="design.js?v=20261223g"></script>
+<script src="design.js?v=20261223h"></script>

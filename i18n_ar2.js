@@ -234,7 +234,23 @@ commercial rent through Ejar carries 15% VAT when the landlord is VAT-registered
 Sources: MHRSD, Saudi Gazette, Arab News, Deloitte ME tax alerts (checked October 2026). Rates can change by Cabinet decision, so confirm on Absher and Qiwa. Every rate is editable under Fees & Settings.|المصادر: وزارة الموارد البشرية وصحيفتا Saudi Gazette وArab News وتنبيهات Deloitte الضريبية (روجعت في أكتوبر 2026). قد تتغير الرسوم بقرار من مجلس الوزراء، فتأكد من أبشر وقوى. جميع الرسوم قابلة للتعديل من الرسوم والإعدادات.
 Pending|قيد الانتظار
 Approved|معتمدة
-Rejected|مرفوضة`.split("\n").forEach(function (l) { var i = l.indexOf("|"); D.exact[l.slice(0, i)] = l.slice(i + 1); });
+Rejected|مرفوضة
+Add employees|إضافة موظفين
+Click a location to add its employees.|اضغط على الموقع لإضافة موظفيه.
+These employees can check in at any branch zone. Click a location to add its employees.|يمكن لهؤلاء الموظفين تسجيل الحضور في أي موقع. اضغط على الموقع لإضافة موظفيه.
+Cost centres and locations|مراكز التكلفة والمواقع
+Choose the location of each cost centre. All its employees are linked at once, and anyone added to it later is linked too.|اختر موقع كل مركز تكلفة. يُربط جميع موظفيه فوراً، ومن يُضاف إليه لاحقاً يُربط تلقائياً.
+Not linked|غير مرتبط
+New location|موقع جديد
+Set cost centres|تحديد مراكز التكلفة
+Attendance here|حضور الموقع
+Cost centres at this location|مراكز التكلفة في هذا الموقع
+Employees: tick to add, untick to remove. Saved at once.|الموظفون: ضع علامة للإضافة وأزلها للحذف. يُحفظ فوراً.
+Enter the location name.|أدخل اسم الموقع.
+Radius (m):|نطاق الحضور (م):
+Code (optional)|الرمز (اختياري)
+Click the map or drag the pin to the branch entrance, then set the radius. Paste coordinates or a Google Maps link if you have one.|اضغط على الخريطة أو اسحب العلامة إلى مدخل الموقع، ثم حدّد النطاق. ويمكنك لصق الإحداثيات أو رابط خرائط جوجل.
+Paste coordinates or a map link|الصق الإحداثيات أو رابط الخريطة`.split("\n").forEach(function (l) { var i = l.indexOf("|"); D.exact[l.slice(0, i)] = l.slice(i + 1); });
   [
     ["(.+) \\((\\d*)\\): iqama expired (\\d+) day\\(s\\) ago - renew now to avoid late fines\\.", "$1 ($2): انتهت الإقامة منذ $3 يوم. جدّدها الآن لتجنب الغرامات."],
     ["(.+) \\((\\d*)\\): iqama expires (.+) \\((\\d+)-day reminder\\)\\.", "$1 ($2): تنتهي الإقامة في $3 (تنبيه $4 يوم)."],
@@ -255,6 +271,7 @@ Rejected|مرفوضة`.split("\n").forEach(function (l) { var i = l.indexOf("|")
     ["Employee (.+) \\+ employer (.+)", "الموظف $1 + المنشأة $2"],
     ["(\\d+) warnings", "$1 تنبيه"], ["(\\d+) days", "$1 يوم"], ["\\+(\\d+) more", "و$1 آخرون"],
     ["(.+): IBAN fails SA/mod-97 check", "$1: رقم الآيبان غير صحيح"],
+    ["Branch zone · (.+)", "نطاق الموقع: $1"], ["(\\d+) employees", "$1 موظف"], ["(\\d+) employees linked", "تم ربط $1 موظف"], ["(\\d+) employees unlinked", "تم إلغاء ربط $1 موظف"], ["(\\d+) employees have no cost centre", "$1 موظف بدون مركز تكلفة"], ["Link (\\d+) matching names", "ربط $1 من الأسماء المتطابقة"], ["Location saved\\. (\\d+) employees linked", "تم حفظ الموقع وربط $1 موظف"], ["Saved\\. Cost centre set to (.+)", "تم الحفظ، ومركز التكلفة: $1"], ["(.+) · (\\d+/\\d+) in", "$1 · $2 حضور"],
     ["(.+): IBAN missing", "$1: رقم الآيبان ناقص"],
     ["(\\d+) Saudi · (\\d+) expat · payroll (.+) SAR/month", "$1 سعودي، $2 وافد، الرواتب $3 ريال شهرياً"],
     ["(\\d+) Saudi · (\\d+) expat", "$1 سعودي، $2 وافد"]
