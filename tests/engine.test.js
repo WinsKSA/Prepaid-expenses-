@@ -106,6 +106,13 @@ t('factory employees pay the work permit only: 100 instead of 9,700', () => {
   const c = E.calcRenewal(r, { levyExempt: true }, S, [], '2026-12-23'); assert.strictEqual(E.setRenewalPart(r, 'wp', { sadadNo: '1', sadadDate: '2026-12-23' }, c).feeType, 'Factory');
 });
 
+t('a removed late fine is not paid and is not counted as an offence', () => {
+  const e = { empNo: 'W1' }, r1 = { id: 'REN-0801', empNo: 'W1', requestDate: '2025-01-20', months: 12, oldExpiry: '2025-01-10' }, r2 = { id: 'REN-0802', empNo: 'W1', requestDate: '2026-01-20', months: 12, oldExpiry: '2026-01-10' };
+  const c = E.calcRenewal(Object.assign({ fineWaived: true }, r1), e, S, [r1], '2026-12-23'), n = E.calcRenewal(r1, e, S, [r1], '2026-12-23');
+  near(c.lateFine, 0); near(c.fineIfLate, 500); near(n.total - c.total, 500); assert.strictEqual(c.fineWaived, true);
+  near(E.calcRenewal(r2, e, S, [r1, r2], '2026-12-23').lateFine, 1000); near(E.calcRenewal(r2, e, S, [Object.assign({ fineWaived: true }, r1), r2], '2026-12-23').lateFine, 500);
+});
+
 t('late renewals: 500 then 1000 then deport risk', () => {
   const e = { empNo: 'EMP-0002', iqamaExpiry: '2024-01-10', dependents: 0, depPayer: 'Company', status: 'Active' };
   const r1 = { id: 'REN-0002', empNo: 'EMP-0002', requestDate: '2024-01-15', months: 12, oldExpiry: '2024-01-10', paymentDate: '2024-01-20' };

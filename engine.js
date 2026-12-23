@@ -143,7 +143,7 @@
   // r.payments.{wp,iqama} = {sadadNo, sadadDate, paymentDate, paymentRef}. Renewals paid before the split have
   // r.paymentDate only and stay one payment.
   var PART_LABEL = { wp: "Levy + work permit", iqama: "Iqama fee" };
-  var PART_FIELDS = ["sadadNo", "sadadDate", "invoicePath", "invoiceName", "costCentre", "paymentDate", "paymentRef", "receiptPath", "receiptName"];
+  var PART_FIELDS = ["sadadNo", "sadadDate", "invoicePath", "invoiceName", "costCentre", "paymentDate", "paymentRef", "receiptPath", "receiptName", "check"];
   function costCentre(emp) { return (emp && (emp.costCentre || emp.branch)) || ""; }
   function anyPart(r, f) { var p = r && r.payments; return !!(p && ((p.wp && p.wp[f]) || (p.iqama && p.iqama[f]))); }
   function renewalParts(r, c) {
@@ -236,13 +236,15 @@
     if (isLate) {
       var earlier = 0;
       allRenewals.forEach(function (o) {
-        if (o === r || o.id === r.id || o.empNo !== r.empNo || !isEarlier(o, r)) return;
+        if (o === r || o.id === r.id || o.empNo !== r.empNo || o.fineWaived || !isEarlier(o, r)) return;
         var oe = valid(o.oldExpiry) ? o.oldExpiry : suggestOldExpiry(emp, allRenewals, o.id);
         if (renewalLate(o, oe, s, today)) earlier++;
       });
       offenseNo = earlier + 1;
     }
-    var lateFine = !isLate ? 0 : (offenseNo === 1 ? num(s.lateFine1) : num(s.lateFine2));
+    // a fine removed by the user (not charged by Jawazat) is not paid and does not count as an offence
+    var fineIfLate = !isLate ? 0 : offenseNo === 1 ? num(s.lateFine1) : num(s.lateFine2);
+    var lateFine = !isLate || r.fineWaived ? 0 : (offenseNo === 1 ? num(s.lateFine1) : num(s.lateFine2));
     var otherFees = round2(num(r.otherFees));
     var compDep = payer === "Employee" ? 0 : depFee;
     var companyPrepaid = round2(iqamaFee + levy + wpFee + compDep);
@@ -251,7 +253,7 @@
     return {
       oldExpiry: oldExpiry, coverageStart: coverageStart, newExpiry: newExpiry, coverageDays: coverageDays,
       feeType: feeType, iqamaFee: iqamaFee, levy: levy, wpFee: wpFee, depFee: depFee, depPayer: payer, dependents: deps,
-      isLate: isLate, offenseNo: offenseNo, deportRisk: offenseNo >= 3, lateFine: lateFine,
+      isLate: isLate, offenseNo: offenseNo, deportRisk: offenseNo >= 3 && !r.fineWaived, lateFine: lateFine, fineIfLate: fineIfLate, fineWaived: isLate && !!r.fineWaived,
       otherFees: otherFees, companyPrepaid: companyPrepaid, employeeRecoverable: employeeRecoverable,
       expensedNow: expensedNow, total: round2(companyPrepaid + employeeRecoverable + expensedNow),
       components: { iqama: iqamaFee, levy: levy, wp: wpFee, dep: compDep }

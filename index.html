@@ -465,7 +465,7 @@ body.ess .main{padding-bottom:40px}
 .mapbox{border-radius:12px;overflow:hidden;border:1px solid var(--line);height:220px;background:var(--surface-2)}
 .mapbox iframe{width:100%;height:100%;border:0;display:block}
 </style>
-<link rel="stylesheet" href="design.css?v=20261223e">
+<link rel="stylesheet" href="design.css?v=20261223f">
 
 <div class="shell">
   <aside class="rail">
@@ -498,17 +498,18 @@ body.ess .main{padding-bottom:40px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
-<script src="config.js?v=20261223e"></script>
-<script src="engine.js?v=20261223e"></script>
-<script src="io.js?v=20261223e"></script>
-<script src="lease.js?v=20261223e"></script>
-<script src="rental.js?v=20261223e"></script>
-<script src="hr.js?v=20261223e"></script>
-<script src="attendance.js?v=20261223e"></script>
-<script src="attendance_ui.js?v=20261223e"></script>
-<script src="tablekit.js?v=20261223e"></script>
-<script src="i18n_ar.js?v=20261223e"></script>
-<script src="i18n_att_ar.js?v=20261223e"></script>
+<script src="config.js?v=20261223f"></script>
+<script src="engine.js?v=20261223f"></script>
+<script src="io.js?v=20261223f"></script>
+<script src="lease.js?v=20261223f"></script>
+<script src="rental.js?v=20261223f"></script>
+<script src="hr.js?v=20261223f"></script>
+<script src="attendance.js?v=20261223f"></script>
+<script src="attendance_ui.js?v=20261223f"></script>
+<script src="tablekit.js?v=20261223f"></script>
+<script src="ocr.js?v=20261223f"></script>
+<script src="i18n_ar.js?v=20261223f"></script>
+<script src="i18n_att_ar.js?v=20261223f"></script>
 <script>
 /* Language layer: translates rendered text nodes + attributes when Arabic is on; flips the page to RTL. */
 (function(){
@@ -1256,7 +1257,7 @@ function vRenewals(){
     <td>${h(e.nameEn||e.nameAr||r.empNo)}<div class="sub">${h(r.empNo)} · ${h(e.iqamaNo||"")}</div></td><td class="n">${h(r.months)}</td>
     <td>${fd(r.oldExpiry)} → <b>${fd(c.newExpiry)}</b><div class="sub">${h(hj(c.newExpiry))}</div></td>
     <td class="n">${money(c.iqamaFee)}${partPill(r,c,"iqama")}</td><td class="n">${money((c.levy||0)+(c.wpFee||0))}${c.feeType==="Factory"?`<div class="sub">Factory</div>`:""}${partPill(r,c,"wp")}</td><td class="n">${money(c.depFee)}${c.employeeRecoverable?`<div class="sub">employee</div>`:""}</td>
-    <td class="n">${c.lateFine?`<span style="color:var(--red)">${money(c.lateFine)}</span>`:"—"}${c.deportRisk?`<div class="sub" style="color:var(--red)">3rd offense</div>`:""}</td>
+    <td class="n">${c.lateFine?`<span style="color:var(--red)">${money(c.lateFine)}</span>`:"—"}${c.fineWaived?`<div class="sub" title="${h(r.fineWaivedReason||"")}">Fine removed</div>`:""}${c.deportRisk?`<div class="sub" style="color:var(--red)">3rd offense</div>`:""}</td>
     <td class="n">${c.otherFees?money(c.otherFees):"—"}</td><td class="n"><b>${money(c.total)}</b>${feeLines(c)}</td><td>${statusPill(s)}</td><td>${nextStepBtn(r,c,true)}</td></tr>`).join("")}
   </tbody><tfoot><tr><td colspan="4">Total (${list.length})</td><td class="n">${money(tot.i)}</td><td class="n">${money(tot.w)}</td><td class="n">${money(tot.d)}</td><td class="n">${money(tot.f)}</td><td class="n">${money(tot.o)}</td><td class="n">${money(tot.t)}</td><td colspan="2" class="sub">Company prepaid ${money(tot.p)}</td></tr></tfoot></table>
   ${list.length?"":`<div class="empty"><b>No renewal requests here</b>Create one from the Employees list or with "New renewal request".</div>`}</div>`;
@@ -1288,8 +1289,8 @@ async function viewGov(path){
   try{ const {data,error}=await sb.storage.from("gov-invoices").createSignedUrl(path,120); if(error) throw error; if(w) w.location.href=data.signedUrl; else location.href=data.signedUrl; }
   catch(e){ if(w) w.close(); toast("The file could not be opened: "+((e&&e.message)||e)); }
 }
-async function savePart(id,key,val,msg){
-  const cur=S.renewals.find(x=>x.id===id); if(!cur) return; if(cur.completedDate){ toast("This renewal is already completed."); return; }
+async function savePart(id,key,val,msg,extra){
+  let cur=S.renewals.find(x=>x.id===id); if(!cur) return; if(extra) cur=Object.assign({},cur,extra); if(cur.completedDate){ toast("This renewal is already completed."); return; }
   const o=E.setRenewalPart(cur,key,val,renCalc(cur)); delete o._id;
   try{ await put("renewals",id,o); closeModal(); toast(msg); }catch(e){ toast((e&&e.message)||"Not saved. Try again."); }
 }
@@ -1302,24 +1303,65 @@ function openPart(id,key,mode){
   const r=S.renewals.find(x=>x.id===id); if(!r||!r.financeDate) return; const c=renCalc(r); const p=renParts(r,c).find(x=>x.key===key); if(!p||key==="all") return;
   return p.invoiced&&mode!=="inv"?openPay(r,c,p):openInvoice(r,c,p);
 }
+/* reads the attached invoice in this browser and compares it with the request */
+const CHECK={matched:["p-green","Matches the invoice"],different:["p-red","Different from the invoice"],partial:["p-amber","Check the invoice"],unread:["p-grey","Could not be read"]};
+const checkPill=k=>k&&CHECK[k.status]?`<span class="pill ${CHECK[k.status][0]}">${CHECK[k.status][1]}</span>`:"";
+function invoiceCheck(r,c,p){
+  const box=$("#pp_ocr"), e=empBy(r.empNo)||{}, st=settings(), R={f:null,m:null,busy:false,feeType:"",err:""}; let run=0;
+  const factoryAmt=k=>Math.round(((k==="Factory"?0:(+st.levyMonth||0)*(+r.months||0))+(+st.wpFeeYear||0)*(+r.months||0)/12)*100)/100;
+  const want=()=>({no:$("#pp_no").value,amount:R.feeType?factoryAmt(R.feeType):p.amount,date:$("#pp_idate").value,id:e.iqamaNo||e.nationalId,nameAr:e.nameAr,nameEn:e.nameEn});
+  function draw(){
+    if(R.busy) return; if(R.err){ box.innerHTML=`<div class="warnbox">${h(R.err)} Check the invoice yourself before saving.</div>`; return; } if(!R.f) return;
+    const f=R.f,w=want(),m=R.m=InvoiceOCR.match(f,w),L={ok:["p-green","Matches"],near:["p-amber","Check"],part:["p-amber","Check"],diff:["p-red","Different"],none:["p-grey","Not on the invoice"]};
+    const who=f.ids.find(x=>x!==e.iqamaNo), other=who&&S.employees.find(x=>x.iqamaNo===who); const dup=S.renewals.find(x=>x.id!==r.id&&w.no.trim()&&Object.values(x.payments||{}).some(q=>q&&q.sadadNo===w.no.trim()));
+    const alt=p.key==="wp"&&m.fields.amount!=="ok"?["Factory","Standard"].find(k=>k!==(R.feeType||c.feeType)&&(f.amount===factoryAmt(k))):"";
+    const row=(l,a,b,k)=>k?`<tr><td>${l}</td><td class="mono no-tr">${h(a||"—")}</td><td class="mono no-tr">${h(b||"—")}</td><td><span class="pill ${L[k][0]}">${L[k][1]}</span></td></tr>`:"";
+    box.innerHTML=`<div class="panel ocr" data-notk="1"><h2>Invoice check <span class="spacer"></span>${checkPill(m)}</h2>
+     ${m.status==="unread"?`<div class="sub">The file has no readable text. Attach a clearer photo or the original PDF, or check it yourself.</div>`:`<div class="tbl-wrap"><table><thead><tr><th></th><th>On the invoice</th><th>In the system</th><th>Result</th></tr></thead><tbody>
+     ${row("Invoice number",m.fields.no==="ok"?w.no:f.no,w.no,m.fields.no)}${row("Amount",f.amount==null?"":money(f.amount),money(w.amount),m.fields.amount)}${row("Invoice date",f.dates.includes(w.date)?fd(w.date):fd(f.date),fd(w.date),m.fields.date)}
+     ${row("Employee Iqama",m.fields.id==="ok"?w.id:who,w.id,m.fields.id)}</tbody></table></div>`}
+     ${other?`<div class="warnbox">This Iqama number belongs to another employee: <b>${h(other.nameAr||other.nameEn)}</b> (${h(other.empNo)}).</div>`:""}
+     ${m.fields.amount==="part"?`<div class="warnbox">The employee's amount is on the invoice, but the invoice total is ${money(f.amount)}. It may cover more than one employee.</div>`:""}
+     ${alt?`<div class="warnbox">The invoice shows ${money(f.amount)}. That is the ${alt==="Factory"?"factory":"standard"} fee. <button type="button" class="btn sm pri" id="pp_alt" data-k="${alt}">Change this request</button></div>`:""}
+     ${dup?`<div class="warnbox">This invoice number is already used on ${h(dup.id)}.</div>`:""}
+     ${m.blocking.length?`<div class="field"><label for="pp_why">Why is it different? *</label><input id="pp_why" value="${h(R.why||"")}"></div>`:""}</div>`;
+    const a=$("#pp_alt"); if(a) a.onclick=()=>{ R.feeType=a.dataset.k; draw(); }; const y=$("#pp_why"); if(y) y.oninput=()=>{ R.why=y.value; };
+  }
+  R.read=async f=>{
+    const me=++run; R.f=R.m=null; R.err=""; R.busy=true; box.innerHTML=`<div class="okbox" role="status">Reading the invoice… <b id="pp_pc" class="mono"></b><div class="sub">It is read on this device and is not sent to any other service. The first time takes longer.</div></div>`;
+    try{ const x=await InvoiceOCR.read(f,v=>{ const q=$("#pp_pc"); if(q&&me===run) q.textContent=Math.round(v*100)+"%"; }); if(me!==run||!document.contains(box)) return;
+      if(x.no&&!$("#pp_no").value.trim()) $("#pp_no").value=x.no; if(x.date&&x.date<=today()&&!R.dateTouched&&!p.sadadDate) $("#pp_idate").value=x.date; R.f=x;
+    }catch(err){ if(me!==run) return; R.err=(err&&err.message)||"The invoice could not be read."; }
+    R.busy=false; draw(); };
+  R.clear=()=>{ run++; R.f=R.m=null; R.err=""; R.busy=false; box.innerHTML=""; };
+  R.record=()=>{ if(!R.f) return R.err?{status:"unread",at:new Date().toISOString()}:null; draw(); const f=R.f; return {status:R.m.status,no:f.no,amount:f.amount,date:f.date,id:f.ids[0]||"",note:R.m.blocking.length?(R.why||"").trim():"",at:new Date().toISOString()}; };
+  $("#pp_no").addEventListener("input",draw); $("#pp_idate").addEventListener("input",()=>{ R.dateTouched=true; draw(); });
+  return R;
+}
 function openInvoice(r,c,p){
   const key=p.key,P=PART[key],t=today(),e=empBy(r.empNo)||{},id=r.id; const loose=r.payments?r.sadadUnassigned:r.sadadNo;
   openModal(`${id} · ${P.t} · ${P.ar}`,`${partHead(r,c,p)}
    ${loose&&!p.sadadNo?`<div class="warnbox">This request already has a SADAD bill number: <b class="mono">${h(loose)}</b>. Does it belong to this payment? <button type="button" class="btn sm" id="pp_use">Use it here</button></div>`:""}
+   <div class="field"><label for="pp_file">Invoice attachment *</label><input id="pp_file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"><div class="sub">${p.invoicePath?`<span>Attached:</span> <button type="button" class="btn sm" data-govfile="${h(p.invoicePath)}">View invoice</button> <button type="button" class="btn sm" id="pp_reread">Read and check</button> ${checkPill(p.check)}`:"Attach the PDF or a photo. The number and date fill in by themselves."}</div></div>
+   <div id="pp_ocr"></div>
    <div class="fgrid"><div class="field"><label for="pp_no">Invoice / SADAD number *</label><input id="pp_no" inputmode="numeric" value="${h(p.sadadNo)}"></div>
     <div class="field"><label for="pp_idate">Invoice date *</label><input id="pp_idate" type="date" max="${t}" value="${h(p.sadadDate||t)}"></div>
-    <div class="field"><label for="pp_cc">Cost centre *</label><input id="pp_cc" list="pp_ccl" value="${h(p.costCentre||E.costCentre(e))}"><datalist id="pp_ccl">${costCentres().map(x=>`<option value="${h(x)}"></option>`).join("")}</datalist></div>
-    <div class="field"><label for="pp_file">Invoice attachment *</label><input id="pp_file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"><div class="sub">${p.invoicePath?`<span>Attached:</span> <button type="button" class="btn sm" data-govfile="${h(p.invoicePath)}">View invoice</button>`:"PDF or photo, up to 10 MB."}</div></div></div>`,
+    <div class="field"><label for="pp_cc">Cost centre *</label><input id="pp_cc" list="pp_ccl" value="${h(p.costCentre||E.costCentre(e))}"><datalist id="pp_ccl">${costCentres().map(x=>`<option value="${h(x)}"></option>`).join("")}</datalist></div></div>`,
    [{label:"Save invoice",cls:"pri",fn:async()=>{ const no=$("#pp_no").value.trim(),d=$("#pp_idate").value,cc=$("#pp_cc").value.trim(),f=$("#pp_file").files[0];
+     if(!f&&!p.invoicePath){ toast("Attach the invoice. It is mandatory."); return; } if(f&&fileProblem(f)){ toast(fileProblem(f)); return; }
+     if(K.busy){ toast("Still reading the invoice. Wait a moment."); return; }
      if(!no){ toast("Enter the invoice number."); return; } if(!d||d>t){ toast("Enter an invoice date that is not in the future."); return; }
      if(p.paymentDate&&p.paymentDate<d){ toast("The payment date is before the invoice date."); return; }
-     if(!cc){ toast("Choose the cost centre."); return; } if(!f&&!p.invoicePath){ toast("Attach the invoice. It is mandatory."); return; }
-     if(f&&fileProblem(f)){ toast(fileProblem(f)); return; }
+     if(!cc){ toast("Choose the cost centre."); return; }
+     const ck=K.record(); if(ck&&ck.status==="different"&&!ck.note){ toast("The invoice is different from the request. Correct it, or write why."); const y=$("#pp_why"); if(y) y.focus(); return; }
      const cur=S.renewals.find(x=>x.id===id)||r; const other=((cur.payments||{})[key==="wp"?"iqama":"wp"]||{}).sadadNo; if(other&&other===no){ toast("This invoice number is already used for the other payment."); return; }
-     const val={sadadNo:no,sadadDate:d,costCentre:cc};
+     const val={sadadNo:no,sadadDate:d,costCentre:cc,check:ck||(no===p.sadadNo&&d===p.sadadDate&&!f?p.check:"")};
      if(f){ toast("Uploading the invoice…"); try{ val.invoicePath=await uploadGov(id,key+"-invoice",f); val.invoiceName=f.name; }catch(x){ toast("The invoice was not uploaded: "+x.message); return; } }
-     await savePart(id,key,val,`${id}: invoice saved`); }}]);
-  const u=$("#pp_use"); if(u) u.addEventListener("click",()=>{ $("#pp_no").value=loose; });
+     await savePart(id,key,val,`${id}: invoice saved`,K.feeType?{feeType:K.feeType}:null); }}]);
+  const K=invoiceCheck(r,c,p);
+  $("#pp_file").addEventListener("change",ev=>{ const f=ev.target.files[0]; if(!f) return K.clear(); if(fileProblem(f)){ toast(fileProblem(f)); return K.clear(); } K.read(f); });
+  const q=$("#pp_reread"); if(q) q.addEventListener("click",async()=>{ try{ const {data,error}=await sb.storage.from("gov-invoices").download(p.invoicePath); if(error) throw error; const x=p.invoicePath.split(".").pop(); K.read(new File([data],"invoice."+x,{type:Object.keys(GOV_TYPES).find(k=>GOV_TYPES[k]===x)})); }catch(x){ toast("The file could not be opened: "+((x&&x.message)||x)); } });
+  const u=$("#pp_use"); if(u) u.addEventListener("click",()=>{ $("#pp_no").value=loose; $("#pp_no").dispatchEvent(new Event("input")); });
 }
 function openPay(r,c,p){
   const key=p.key,P=PART[key],t=today(),id=r.id; const ck=r.checklist||{}; const missing=["insurance","passport","traffic","mudad"].filter(k=>!ck[k]);
@@ -1356,14 +1398,17 @@ function openRenewal(id,empNo){
    <div><div class="sub" style="margin-bottom:6px">Pre-renewal checklist · متطلبات التجديد</div><div class="row">
      ${[["insurance","Valid medical insurance (CCHI)"],["passport","Passport valid"],["traffic","Traffic violations paid"],["mudad","Qiwa / Mudad wage protection OK"]].map(([k,l])=>`<label class="check"><input type="checkbox" id="r_ck_${k}" ${r.checklist&&r.checklist[k]?"checked":""}> ${l}</label>`).join("")}
    </div><div id="r_autochk" class="sub" style="margin-top:6px"></div></div>
+   <div id="r_fineBox" class="warnbox" hidden><label class="check"><input type="checkbox" id="r_waive" ${r.fineWaived?"checked":""} ${locked?"disabled":""}> <b>Remove the late fine</b> <span class="mono" id="r_fineAmt"></span></label>
+    <div class="field" id="r_whyBox" style="margin-top:8px" hidden><label for="r_waiveWhy">Reason for removing the fine *</label><input id="r_waiveWhy" value="${h(r.fineWaivedReason||"")}" ${locked?"readonly":""}></div></div>
    <div class="calc" id="r_calc"></div>
    ${r0?`<div><div class="sub" style="margin-bottom:6px">Workflow · مراحل الطلب</div><div class="steps">${[["requestDate","Requested"],...STEPS].map(([k,l])=>`<div class="step ${r0[k]?"done":(nextStep(r0)&&nextStep(r0)[0]===k?"cur":"")}"><b>${h(l)}</b>${fd(r0[k])}</div>`).join("")}</div></div>
-   ${r0.financeDate?`<div><div class="sub" style="margin-bottom:6px">Payments · المدفوعات</div><div class="tbl-wrap"><table><tbody>${renParts(r0).map(p=>`<tr><td><b>${h(PART[p.key].t)}</b>${p.costCentre?`<div class="sub">${h(p.costCentre)}</div>`:""}</td><td class="n">${money(p.amount)}</td><td class="mono">${h(p.sadadNo||"—")}${p.sadadDate?`<div class="sub">${fd(p.sadadDate)}</div>`:""}</td><td>${p.invoicePath?`<button type="button" class="btn sm" data-govfile="${h(p.invoicePath)}">View invoice</button>`:""} ${p.receiptPath?`<button type="button" class="btn sm" data-govfile="${h(p.receiptPath)}">View receipt</button>`:""}</td><td>${p.paymentDate?`<span class="pill p-green">Paid</span><div class="sub">${fd(p.paymentDate)}${p.paymentRef?" · "+h(p.paymentRef):""}</div>`:p.invoiced?`<span class="pill p-amber">Invoice issued</span>`:`<span class="pill p-grey">No invoice yet</span>`}</td><td>${p.key==="all"||r0.completedDate?"":`<div style="display:flex;gap:6px">${p.invoiced?`<button type="button" class="btn sm" data-paypart="${h(r0.id)}|${p.key}|inv">Edit invoice</button>`:""}<button type="button" class="btn sm ${p.paymentDate?"":"pri"}" data-paypart="${h(r0.id)}|${p.key}">${p.paymentDate?"Edit payment":p.invoiced?"Pay":"Add invoice"}</button></div>`}</td></tr>`).join("")}</tbody></table></div></div>`:""}`:""}`;
+   ${r0.financeDate?`<div><div class="sub" style="margin-bottom:6px">Payments · المدفوعات</div><div class="tbl-wrap"><table><tbody>${renParts(r0).map(p=>`<tr><td><b>${h(PART[p.key].t)}</b>${p.costCentre?`<div class="sub">${h(p.costCentre)}</div>`:""}</td><td class="n">${money(p.amount)}</td><td class="mono">${h(p.sadadNo||"—")}${p.sadadDate?`<div class="sub">${fd(p.sadadDate)}</div>`:""}</td><td>${p.invoicePath?`<button type="button" class="btn sm" data-govfile="${h(p.invoicePath)}">View invoice</button>`:""} ${p.receiptPath?`<button type="button" class="btn sm" data-govfile="${h(p.receiptPath)}">View receipt</button>`:""}${p.check?`<div style="margin-top:4px">${checkPill(p.check)}</div>${p.check.note?`<div class="sub">${h(p.check.note)}</div>`:""}`:""}</td><td>${p.paymentDate?`<span class="pill p-green">Paid</span><div class="sub">${fd(p.paymentDate)}${p.paymentRef?" · "+h(p.paymentRef):""}</div>`:p.invoiced?`<span class="pill p-amber">Invoice issued</span>`:`<span class="pill p-grey">No invoice yet</span>`}</td><td>${p.key==="all"||r0.completedDate?"":`<div style="display:flex;gap:6px">${p.invoiced?`<button type="button" class="btn sm" data-paypart="${h(r0.id)}|${p.key}|inv">Edit invoice</button>`:""}<button type="button" class="btn sm ${p.paymentDate?"":"pri"}" data-paypart="${h(r0.id)}|${p.key}">${p.paymentDate?"Edit payment":p.invoiced?"Pay":"Add invoice"}</button></div>`}</td></tr>`).join("")}</tbody></table></div></div>`:""}`:""}`;
   const btns=[
     r0&&!paidAny?{label:"Delete",cls:"danger",fn:()=>confirmBox(`Delete renewal ${r0.id}?`,async()=>{await del("renewals",r0.id);closeModal();toast("Renewal deleted");})}:null,
     r0&&nextStep(r0)&&!isPayStep(nextStep(r0))?{label:nextStep(r0)[1],fn:()=>{closeModal();openStep(r0.id);}}:null,
     {label:isNew?"Submit request":"Save",cls:"pri",fn:async()=>{
       const o=readRenewalForm(r); if(!o.empNo){toast("Select an employee.");return;} if(!o.oldExpiry){toast("Enter the current Iqama expiry date.");return;}
+      if(!$("#r_fineBox").hidden&&o.fineWaived&&!o.fineWaivedReason){toast("Write the reason for removing the fine.");$("#r_waiveWhy").focus();return;}
       if(isNew){ await withNumberLock(async()=>{ o.id=nextId("REN-",S.renewals); await put("renewals",o.id,o); }); toast(`Request ${o.id} created`); }
       else { await put("renewals",o.id,o); toast("Saved"); }
       closeModal();
@@ -1373,12 +1418,13 @@ function openRenewal(id,empNo){
     const empSel=$("#r_emp").value; const e=empBy(empSel);
     if(e && isNew && (!$("#r_old").value || $("#r_old").dataset.auto==="1")){ $("#r_old").value=E.suggestOldExpiry(e,S.renewals,null)||""; $("#r_old").dataset.auto="1"; }
     const o=readRenewalForm(r); let c={}; try{ c=E.calcRenewal(o,e||{},st,S.renewals.filter(x=>x.id!==o.id).concat(o.id?[o]:[Object.assign({},o,{id:"REN-9999"})]),t); }catch(x){}
-    $("#r_calc").innerHTML=[["Coverage",`${fd(c.coverageStart)} → ${fd(c.newExpiry)}`],["New expiry (Hijri)",hj(c.newExpiry)||"—"],["Iqama fee",money(c.iqamaFee)],["Expat levy",money(c.levy)],["Work permit fee",money(c.wpFee)],["Dependents fee",money(c.depFee)+(c.employeeRecoverable?" (employee)":"")],["Late fine",money(c.lateFine)+(c.isLate?` (offense ${c.offenseNo})`:"")],["Other",money(c.otherFees)],["Payment 1: levy + work permit",money((c.levy||0)+(c.wpFee||0))],["Payment 2: Iqama fee",money(Math.round(((c.total||0)-(c.levy||0)-(c.wpFee||0))*100)/100)],["Total to pay (SADAD)",money(c.total)],["Company prepaid",money(c.companyPrepaid)],["Monthly amortization",money((c.companyPrepaid||0)/(+o.months||12))]]
-      .map(([l,v])=>`<div><span>${h(l)}</span><b>${h(v)}</b></div>`).join("")+(c.deportRisk?`<div style="grid-column:1/-1;color:var(--red)"><b>3rd late offense — deportation risk under the Residency Law.</b></div>`:"")+(c.isLate?`<div style="grid-column:1/-1;color:var(--red)">The Iqama is past expiry plus the ${st.lateGraceDays}-day grace period. A late renewal fine applies.</div>`:"");
+    $("#r_fineBox").hidden=!c.isLate; $("#r_fineAmt").textContent=money(c.fineIfLate); $("#r_whyBox").hidden=!$("#r_waive").checked;
+    $("#r_calc").innerHTML=[["Coverage",`${fd(c.coverageStart)} → ${fd(c.newExpiry)}`],["New expiry (Hijri)",hj(c.newExpiry)||"—"],["Iqama fee",money(c.iqamaFee)],["Expat levy",money(c.levy)],["Work permit fee",money(c.wpFee)],["Dependents fee",money(c.depFee)+(c.employeeRecoverable?" (employee)":"")],["Late fine",money(c.lateFine)+(c.isLate&&!c.fineWaived?` (offense ${c.offenseNo})`:"")],["Other",money(c.otherFees)],["Payment 1: levy + work permit",money((c.levy||0)+(c.wpFee||0))],["Payment 2: Iqama fee",money(Math.round(((c.total||0)-(c.levy||0)-(c.wpFee||0))*100)/100)],["Total to pay (SADAD)",money(c.total)],["Company prepaid",money(c.companyPrepaid)],["Monthly amortization",money((c.companyPrepaid||0)/(+o.months||12))]]
+      .map(([l,v])=>`<div><span>${h(l)}</span><b>${h(v)}</b></div>`).join("")+(c.deportRisk?`<div style="grid-column:1/-1;color:var(--red)"><b>3rd late offense — deportation risk under the Residency Law.</b></div>`:"")+(c.isLate&&!c.fineWaived?`<div style="grid-column:1/-1;color:var(--red)">The Iqama is past expiry plus the ${st.lateGraceDays}-day grace period. A late renewal fine applies.</div>`:"");
     if(e){ const pd=e.passportExpiry?E.daysBetween(t,e.passportExpiry):null, idays=e.insuranceExpiry?E.daysBetween(t,e.insuranceExpiry):null;
       $("#r_autochk").innerHTML=`From the employee file: passport ${pd==null?"<b>not recorded</b>":pd<st.passportMinDays?`<b style="color:var(--red)">expires in ${pd} days</b>`:`valid ${pd} days`} · insurance ${idays==null?"<b>not recorded</b>":idays<0?`<b style="color:var(--red)">expired</b>`:`valid until ${fd(e.insuranceExpiry)}`} · dependents ${e.dependents||0} (${h(e.depPayer||"Employee")} pays)${e.levyExempt?" · factory employee":""}`; }
   };
-  ["r_emp","r_months","r_old","r_other","r_req","r_fee"].forEach(i=>$("#"+i).addEventListener("input",()=>{ if(i==="r_emp") $("#r_fee").value=(empBy($("#r_emp").value)||{}).levyExempt?"Factory":"Standard"; if(i==="r_old") $("#r_old").dataset.auto="0"; if(i==="r_emp") $("#r_old").dataset.auto="1"; upd(); }));
+  ["r_emp","r_months","r_old","r_other","r_req","r_fee","r_waive"].forEach(i=>$("#"+i).addEventListener("input",()=>{ if(i==="r_emp") $("#r_fee").value=(empBy($("#r_emp").value)||{}).levyExempt?"Factory":"Standard"; if(i==="r_old") $("#r_old").dataset.auto="0"; if(i==="r_emp") $("#r_old").dataset.auto="1"; upd(); }));
   upd();
 }
 function readRenewalForm(r){
@@ -1386,6 +1432,8 @@ function readRenewalForm(r){
   const o=Object.assign({},r,{empNo:$("#r_emp").value,requestDate:$("#r_req").value,months:+$("#r_months").value,feeType:$("#r_fee").value,oldExpiry:$("#r_old").value,otherFees:parseFloat($("#r_other").value)||0,notes:$("#r_notes").value.trim(),
     checklist:{insurance:$("#r_ck_insurance").checked,passport:$("#r_ck_passport").checked,traffic:$("#r_ck_traffic").checked,mudad:$("#r_ck_mudad").checked}});
   if(!r.paymentDate&&!E.anyRenewalPart(r,"paymentDate")){ o.dependentsAtRequest=e.dependents||0; o.depPayerAtRequest=e.depPayer||"Employee"; }
+  const w=$("#r_waive"); if(w&&w.checked){ o.fineWaived=true; o.fineWaivedReason=$("#r_waiveWhy").value.trim(); if(!r.fineWaived){ o.fineWaivedBy=uid||""; o.fineWaivedAt=new Date().toISOString(); } }
+  else { delete o.fineWaived; delete o.fineWaivedReason; delete o.fineWaivedBy; delete o.fineWaivedAt; }
   delete o._id; return o;
 }
 function openStep(id){
@@ -2311,4 +2359,4 @@ const AU=window.AttendanceUI?window.AttendanceUI(MQ):null;
 window.__rerender=render; if(window.I18N) I18N.start(); render(); connect();
 })();
 </script>
-<script src="design.js?v=20261223e"></script>
+<script src="design.js?v=20261223f"></script>
