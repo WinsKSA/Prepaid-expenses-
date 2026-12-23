@@ -1,4 +1,5 @@
 window.I18N_AR = window.I18N_AR || { exact: {
+"Other fees":"رسوم أخرى",
 "Employee type (fees)":"نوع الموظف (الرسوم)",
 "New version ready. Tap to update":"إصدار جديد جاهز. اضغط للتحديث",
 "Factory employees":"موظفو المصنع","Factory employee":"موظف مصنع","Factory":"مصنع","Standard":"عادي",

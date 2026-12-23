@@ -465,7 +465,7 @@ body.ess .main{padding-bottom:40px}
 .mapbox{border-radius:12px;overflow:hidden;border:1px solid var(--line);height:220px;background:var(--surface-2)}
 .mapbox iframe{width:100%;height:100%;border:0;display:block}
 </style>
-<link rel="stylesheet" href="design.css?v=20261223d">
+<link rel="stylesheet" href="design.css?v=20261223e">
 
 <div class="shell">
   <aside class="rail">
@@ -498,17 +498,17 @@ body.ess .main{padding-bottom:40px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
-<script src="config.js?v=20261223d"></script>
-<script src="engine.js?v=20261223d"></script>
-<script src="io.js?v=20261223d"></script>
-<script src="lease.js?v=20261223d"></script>
-<script src="rental.js?v=20261223d"></script>
-<script src="hr.js?v=20261223d"></script>
-<script src="attendance.js?v=20261223d"></script>
-<script src="attendance_ui.js?v=20261223d"></script>
-<script src="tablekit.js?v=20261223d"></script>
-<script src="i18n_ar.js?v=20261223d"></script>
-<script src="i18n_att_ar.js?v=20261223d"></script>
+<script src="config.js?v=20261223e"></script>
+<script src="engine.js?v=20261223e"></script>
+<script src="io.js?v=20261223e"></script>
+<script src="lease.js?v=20261223e"></script>
+<script src="rental.js?v=20261223e"></script>
+<script src="hr.js?v=20261223e"></script>
+<script src="attendance.js?v=20261223e"></script>
+<script src="attendance_ui.js?v=20261223e"></script>
+<script src="tablekit.js?v=20261223e"></script>
+<script src="i18n_ar.js?v=20261223e"></script>
+<script src="i18n_att_ar.js?v=20261223e"></script>
 <script>
 /* Language layer: translates rendered text nodes + attributes when Arabic is on; flips the page to RTL. */
 (function(){
@@ -1238,25 +1238,27 @@ function openEmployee(no){
 }
 
 /* ---------- renewals ---------- */
+/* every part of a renewal total, so the figures always add up on screen */
+function feeLines(c){ return [["Iqama fee",c.iqamaFee],["Expat levy",c.levy],["Work permit fee",c.wpFee],["Dependents fee",c.depFee],["Late fine",c.lateFine],["Other fees",c.otherFees]].filter(x=>x[1]).map(([l,v])=>`<div class="feel"><span>${l}</span><span class="mono">${money(v)}</span></div>`).join(""); }
 function vRenewals(){
   const st=settings(), t=today(); const f=S.ui.renFilter;
   const list=S.renewals.map(r=>{ const e=empBy(r.empNo)||{}; let c={}; try{c=E.calcRenewal(r,e,st,S.renewals,t);}catch(x){} return {r,e,c,s:E.renewalStatus(r)}; })
     .filter(x=>f==="All"||(f==="Open"&&x.s!=="Completed")||x.s===f)
     .sort((a,b)=>(b.r.requestDate||"").localeCompare(a.r.requestDate||"")||(b.r.id||"").localeCompare(a.r.id||""));
   const counts=s=>S.renewals.filter(r=>s==="All"||(s==="Open"&&E.renewalStatus(r)!=="Completed")||E.renewalStatus(r)===s).length;
-  const tot=list.reduce((a,x)=>(a.t+=x.c.total||0,a.p+=x.c.companyPrepaid||0,a.f+=x.c.lateFine||0,a.i+=x.c.iqamaFee||0,a.w+=(x.c.levy||0)+(x.c.wpFee||0),a.d+=x.c.depFee||0,a),{t:0,p:0,f:0,i:0,w:0,d:0});
+  const tot=list.reduce((a,x)=>(a.t+=x.c.total||0,a.p+=x.c.companyPrepaid||0,a.f+=x.c.lateFine||0,a.i+=x.c.iqamaFee||0,a.w+=(x.c.levy||0)+(x.c.wpFee||0),a.d+=x.c.depFee||0,a.o+=x.c.otherFees||0,a),{o:0,t:0,p:0,f:0,i:0,w:0,d:0});
   return `<div class="row" style="margin-bottom:12px"><div class="chips" style="margin:0">${["Open","All",...STATUS_ORDER].map(s=>`<button class="chip" data-renfilter="${h(s)}" aria-pressed="${f===s}">${h(s)}<b>${counts(s)}</b></button>`).join("")}</div><span class="spacer"></span><button class="btn pri" data-act="addRen">New renewal request</button></div>
   <div class="mlist only-mob">${list.map(({r,e,c,s})=>`<div class="mcard" data-openren="${h(r.id)}"><span class="t">${h(e.nameEn||e.nameAr||r.empNo)}</span><span class="r">${statusPill(s)}</span>
-    <span class="s"><span class="mono">${h(r.id)}</span><span>${h(r.months)} months</span><span>${fd(r.oldExpiry)} → ${fd(c.newExpiry)}</span><b class="mono">${money(c.total)} SAR</b>${c.lateFine?`<span style="color:var(--red)">fine ${money(c.lateFine)}</span>`:""}</span>
+    <span class="s"><span class="mono">${h(r.id)}</span><span>${h(r.months)} months</span><span>${fd(r.oldExpiry)} → ${fd(c.newExpiry)}</span><b class="mono">${money(c.total)} SAR</b></span><div style="flex-basis:100%;grid-column:1/-1">${feeLines(c)}</div>
     <span class="acts">${nextStepBtn(r,c)}</span></div>`).join("")||`<div class="empty"><b>No renewal requests here</b>Tap + to create one.</div>`}</div>
-  <div class="tbl-wrap only-desk"><table><thead><tr><th>Request</th><th>Employee</th><th class="n">Months</th><th>Current expiry → New expiry</th><th class="n">Iqama</th><th class="n">Levy + WP</th><th class="n">Dependents</th><th class="n">Late fine</th><th class="n">Total SAR</th><th>Status</th><th>Next step</th></tr></thead><tbody>
+  <div class="tbl-wrap only-desk"><table><thead><tr><th>Request</th><th>Employee</th><th class="n">Months</th><th>Current expiry → New expiry</th><th class="n">Iqama</th><th class="n">Levy + WP</th><th class="n">Dependents</th><th class="n">Late fine</th><th class="n">Other fees</th><th class="n">Total SAR</th><th>Status</th><th>Next step</th></tr></thead><tbody>
   ${list.map(({r,e,c,s})=>`<tr class="clk" data-openren="${h(r.id)}"><td class="mono">${h(r.id)}<div class="sub">${fd(r.requestDate)}</div></td>
     <td>${h(e.nameEn||e.nameAr||r.empNo)}<div class="sub">${h(r.empNo)} · ${h(e.iqamaNo||"")}</div></td><td class="n">${h(r.months)}</td>
     <td>${fd(r.oldExpiry)} → <b>${fd(c.newExpiry)}</b><div class="sub">${h(hj(c.newExpiry))}</div></td>
     <td class="n">${money(c.iqamaFee)}${partPill(r,c,"iqama")}</td><td class="n">${money((c.levy||0)+(c.wpFee||0))}${c.feeType==="Factory"?`<div class="sub">Factory</div>`:""}${partPill(r,c,"wp")}</td><td class="n">${money(c.depFee)}${c.employeeRecoverable?`<div class="sub">employee</div>`:""}</td>
     <td class="n">${c.lateFine?`<span style="color:var(--red)">${money(c.lateFine)}</span>`:"—"}${c.deportRisk?`<div class="sub" style="color:var(--red)">3rd offense</div>`:""}</td>
-    <td class="n"><b>${money(c.total)}</b></td><td>${statusPill(s)}</td><td>${nextStepBtn(r,c,true)}</td></tr>`).join("")}
-  </tbody><tfoot><tr><td colspan="4">Total (${list.length})</td><td class="n">${money(tot.i)}</td><td class="n">${money(tot.w)}</td><td class="n">${money(tot.d)}</td><td class="n">${money(tot.f)}</td><td class="n">${money(tot.t)}</td><td colspan="2" class="sub">Company prepaid ${money(tot.p)}</td></tr></tfoot></table>
+    <td class="n">${c.otherFees?money(c.otherFees):"—"}</td><td class="n"><b>${money(c.total)}</b>${feeLines(c)}</td><td>${statusPill(s)}</td><td>${nextStepBtn(r,c,true)}</td></tr>`).join("")}
+  </tbody><tfoot><tr><td colspan="4">Total (${list.length})</td><td class="n">${money(tot.i)}</td><td class="n">${money(tot.w)}</td><td class="n">${money(tot.d)}</td><td class="n">${money(tot.f)}</td><td class="n">${money(tot.o)}</td><td class="n">${money(tot.t)}</td><td colspan="2" class="sub">Company prepaid ${money(tot.p)}</td></tr></tfoot></table>
   ${list.length?"":`<div class="empty"><b>No renewal requests here</b>Create one from the Employees list or with "New renewal request".</div>`}</div>`;
 }
 const STEPS=[["hrDate","HR approval","موافقة الموارد البشرية"],["financeDate","Finance approval","موافقة المالية"],["invoiceDate","Invoices issued","إصدار الفواتير"],["paymentDate","Payments","المدفوعات"],["completedDate","Renewed in Muqeem/Absher","تم التجديد"]];
@@ -2309,4 +2311,4 @@ const AU=window.AttendanceUI?window.AttendanceUI(MQ):null;
 window.__rerender=render; if(window.I18N) I18N.start(); render(); connect();
 })();
 </script>
-<script src="design.js?v=20261223d"></script>
+<script src="design.js?v=20261223e"></script>

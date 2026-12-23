@@ -30,7 +30,7 @@
   root.TableKit = function (MQ) {
     const { S, $, h } = MQ, T = s => (root.I18N ? root.I18N.tr(s) : s);
     let cur = { view: null, q: "", f: {}, open: false }, blocks = [], focus = null;
-    const LIST = ".alert,.org li,.mcard,.lease-card,.att-row", SKIP = ["Employee", "Request", "Loan", "Ref"];
+    const LIST = ".alert,.org li,.mcard,.lease-card,.att-row", SKIP = ["Employee", "Request", "Loan", "Ref", "Next step", "Current expiry → New expiry"];
     const firstText = c => { const p = c.querySelector(".pill"); if (p) return p.textContent.trim(); const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (n.nodeValue.trim()) return n.nodeValue.trim(); return ""; };
     const empOf = r => { const a = r.querySelector("[data-profile],[data-empstatus]"); if (a) return MQ.empBy(a.dataset.profile || a.dataset.empstatus);
       const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const m = n.nodeValue.match(/[A-Z]+-\d+/), e = m && MQ.empBy(m[0]); if (e) return e; } return null; };
@@ -109,7 +109,7 @@
     function foot(b, on, shown) {
       b.foot.forEach(r => r.forEach(x => {
         if (x.v == null || x.span > 1) return; if (!on) { x.c.innerHTML = x.html; return; }
-        const val = o => { const c = !o.group && o.el.cells[x.at]; return c ? (num(c.textContent) || 0) : 0; }, all = b.items.reduce((s, o) => s + val(o), 0);
+        const val = o => { const c = !o.group && o.el.cells[x.at]; return c ? (num(firstText(c)) || 0) : 0; }, all = b.items.reduce((s, o) => s + val(o), 0);
         const vis = b.items.reduce((s, o) => s + (o.el.style.display === "none" ? 0 : val(o)), 0);
         x.c.textContent = Math.abs(all - x.v) < 0.02 * Math.max(1, b.items.length) ? MQ.money(vis) : "—"; }));
     }
