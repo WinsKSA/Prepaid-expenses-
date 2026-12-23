@@ -543,7 +543,11 @@ body.ess .top{margin-inline:-16px;padding-inline:16px}
 .tk select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--ring)}
 .tk-more{display:none}
 .tk-n{font-variant-numeric:tabular-nums}
-.tk-sel{margin-bottom:6px}
+.tk-combo{position:relative}
+.tk-combo input{width:100%}
+.tk-list{position:absolute;inset-inline:0;top:calc(100% + 4px);z-index:30;max-height:260px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 28px rgba(0,0,0,.18);padding:4px}
+.tk-list div{padding:9px 10px;border-radius:7px;cursor:pointer;font-size:14px}
+.tk-list div[aria-selected="true"],.tk-list div[role="option"]:hover{background:var(--ring)}
 body.ess #gsBtn{display:none}
 .gs-r{margin-top:12px;max-height:56vh;overflow:auto}
 .gs{text-align:start;width:100%}

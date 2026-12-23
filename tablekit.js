@@ -10,7 +10,10 @@
     return String(s == null ? "" : s).toLowerCase().replace(DIAC, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي")
       .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\s+/g, " ").trim();
   }
-  const matches = (hay, q) => { const H = norm(hay); return norm(q).split(" ").every(w => H.includes(w)); };
+  /* text typed with the keyboard in the other language still finds the record */
+  const KE = "qwertyuiop[]asdfghjkl;'zxcvnm,./", KA = "ضصثقفغعهخحجدشسيبلاتنمكطئءؤرىةوزظ";
+  function swapKeys(s) { return String(s || "").toLowerCase().replace(/لا/g, "\u0001").split("").map(c => { if (c === "\u0001") return "b"; if (c === "b") return "لا"; let i = KA.indexOf(c); if (i >= 0) return KE[i]; i = KE.indexOf(c); return i >= 0 ? KA[i] : c; }).join(""); }
+  const matches = (hay, q) => { const H = norm(hay), has = x => norm(x).split(" ").every(w => H.includes(w)); return has(q) || has(swapKeys(q)); };
   const DATEISH = /^\d{1,2} \S+ \d{4}$|^\d{4}-\d\d(-\d\d)?$|^[-+\d.,%\s/:×]+$|^\d+d$|^Expired \d+d$/;
   /* choose the columns worth a drop-down: few distinct, short, not numbers or dates */
   function facet(values) {
@@ -21,7 +24,7 @@
     return set.sort((a, b) => a.localeCompare(b, "ar", { numeric: true }));
   }
   const num = s => { const t = String(s || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/,/g, "").trim(); return /^\(?-?\d+(\.\d+)?\)?$/.test(t) ? (/^\(/.test(t) ? -1 : 1) * parseFloat(t.replace(/[()]/g, "")) : null; };
-  const API = { norm, matches, facet, num };
+  const API = { norm, matches, swapKeys, facet, num };
   if (typeof module !== "undefined" && module.exports) { module.exports = API; return; }
 
   root.TableKit = function (MQ) {
@@ -115,16 +118,39 @@
     function modal() {
       const M = $("#modalRoot"); if (!M) return;
       M.querySelectorAll("select").forEach(s => {
-        if (s.dataset.tk || s.options.length < 13) return; s.dataset.tk = "1";
-        const opts = [...s.options], raw = opts.map(o => o.textContent), i = document.createElement("input"); i.type = "search"; i.className = "tk-sel"; i.placeholder = "Type to search the list…"; i.setAttribute("aria-label", "Type to search the list…"); i.autocomplete = "off";
-        s.parentNode.insertBefore(i, s);
-        i.addEventListener("input", () => {
-          const v = s.value, q = norm(i.value); const hit = opts.filter((o, k) => !q || (o.value && matches(raw[k] + " " + o.textContent + " " + o.value + " " + extra(o.value), q)));
-          const list = opts.filter(o => hit.includes(o) || o.value === v || !o.value); s.replaceChildren(...list); s.value = v;
-          if (q && hit.length === 1 && s.value !== hit[0].value) { s.value = hit[0].value; s.dispatchEvent(new Event("input", { bubbles: true })); s.dispatchEvent(new Event("change", { bubbles: true })); } });
-      });
+        if (s.dataset.tk || s.options.length < 13) return; s.dataset.tk = "1"; combo(s); });
       const t = [...M.querySelectorAll(".body table")].filter(x => x.tBodies[0] && x.tBodies[0].rows.length > 7 && !x.dataset.tk);
       t.forEach(x => { x.dataset.tk = "1"; const i = document.createElement("input"); i.type = "search"; i.className = "search"; i.placeholder = "Search…"; i.style.marginBottom = "8px"; const w = x.closest(".tbl-wrap") || x; w.parentNode.insertBefore(i, w); const rows = [...x.tBodies[0].rows], raw = rows.map(r => r.textContent); i.addEventListener("input", () => rows.forEach((r, k) => { r.style.display = !i.value || matches(raw[k] + " " + r.textContent, i.value) ? "" : "none"; })); });
+    }
+    /* one box: type in it and the list below narrows */
+    let cn = 0;
+    function combo(s) {
+      const id = "tkc" + (++cn), box = document.createElement("div"); box.className = "tk-combo";
+      box.innerHTML = `<input id="${id}" type="text" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}l" placeholder="Type a name or number to search…"><div id="${id}l" class="tk-list" role="listbox" hidden></div>`;
+      s.parentNode.insertBefore(box, s); s.style.display = "none";
+      const lab = [...document.querySelectorAll("label")].find(l => l.htmlFor === s.id); if (lab && s.id) lab.htmlFor = id;
+      const i = box.firstChild, list = box.lastChild; let at = 0, hits = [];
+      i.disabled = s.disabled;
+      const show = () => { const o = s.options[s.selectedIndex]; i.value = o && o.value ? o.textContent.trim() : ""; };
+      const close = () => { list.hidden = true; i.setAttribute("aria-expanded", "false"); i.removeAttribute("aria-activedescendant"); };
+      const mark = () => { [...list.children].forEach((x, k) => x.setAttribute("aria-selected", String(k === at))); const e = list.children[at]; if (e && e.id) { i.setAttribute("aria-activedescendant", e.id); e.scrollIntoView({ block: "nearest" }); } };
+      const draw = q => {
+        hits = [...s.options].filter(o => o.value && (!norm(q) || matches(o.textContent + " " + o.value + " " + extra(o.value), q)));
+        at = Math.max(0, norm(q) ? 0 : hits.findIndex(o => o.value === s.value));
+        list.innerHTML = hits.map((o, k) => `<div role="option" class="no-tr" id="${id}o${k}" data-i="${k}">${h(o.textContent.trim())}</div>`).join("") || `<div class="sub">Nothing found</div>`;
+        list.hidden = false; i.setAttribute("aria-expanded", "true"); mark(); };
+      const pick = k => { const o = hits[k]; if (!o) return; s.value = o.value; show(); close(); s.dispatchEvent(new Event("input", { bubbles: true })); s.dispatchEvent(new Event("change", { bubbles: true })); };
+      i.addEventListener("focus", () => { i.select(); draw(""); });
+      i.addEventListener("click", () => { if (list.hidden) draw(""); });
+      i.addEventListener("input", ev => { ev.stopPropagation(); draw(i.value); });
+      i.addEventListener("change", ev => ev.stopPropagation());
+      i.addEventListener("blur", () => { close(); show(); });
+      i.addEventListener("keydown", ev => {
+        if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); if (list.hidden) return draw(""); at = Math.min(hits.length - 1, Math.max(0, at + (ev.key === "ArrowDown" ? 1 : -1))); mark(); }
+        else if (ev.key === "Enter" && !list.hidden) { ev.preventDefault(); pick(at); }
+        else if (ev.key === "Escape" && !list.hidden) { ev.preventDefault(); ev.stopPropagation(); close(); show(); } });
+      list.addEventListener("mousedown", ev => { ev.preventDefault(); const o = ev.target.closest("[data-i]"); if (o) pick(+o.dataset.i); });
+      s.addEventListener("change", show); show();
     }
     const extra = v => { const e = MQ.empBy(v); return e ? [e.nameAr, e.nameEn, e.iqamaNo, e.nationalId, e.hrNo, e.phone].join(" ") : ""; };
 
@@ -143,7 +169,7 @@
     }
     function openGlobal() {
       const L = index(); MQ.openModal("Search everything · بحث شامل", `<input id="gsQ" class="search" type="search" autocomplete="off" placeholder="Name, Iqama, employee number, contract, screen…" style="width:100%;max-width:none"><div id="gsR" class="mlist gs-r"></div>`, []);
-      const q = $("#gsQ"), draw = () => { const w = norm(q.value).split(" ").filter(Boolean), hit = w.length ? L.filter(x => w.every(k => x.hay.includes(k) || norm(T(x.type) + " " + T(x.t)).includes(k))) : L.filter(x => x.type === "Screen");
+      const q = $("#gsQ"), draw = () => { const w = norm(q.value).split(" ").filter(Boolean), w2 = norm(swapKeys(q.value)).split(" ").filter(Boolean), hit = w.length ? L.filter(x => w2.every(k => x.hay.includes(k)) || w.every(k => x.hay.includes(k) || norm(T(x.type) + " " + T(x.t)).includes(k))) : L.filter(x => x.type === "Screen");
         $("#gsR").innerHTML = hit.slice(0, 40).map(x => `<button type="button" class="mcard gs" ${x.attr}><span class="t">${h(x.t)}</span><span class="r"><span class="pill p-grey">${h(x.type)}</span></span><span class="s">${h(x.s || "")}</span></button>`).join("") + (hit.length > 40 ? `<div class="sub">${hit.length - 40} more. Type more letters to narrow the list.</div>` : !hit.length ? `<div class="empty"><b>Nothing found</b></div>` : ""); };
       q.addEventListener("input", draw); q.addEventListener("keydown", ev => { if (ev.key === "Enter") { const b = $("#gsR button"); if (b) b.click(); } }); draw(); setTimeout(() => q.focus(), 30);
     }
