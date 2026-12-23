@@ -465,7 +465,7 @@ body.ess .main{padding-bottom:40px}
 .mapbox{border-radius:12px;overflow:hidden;border:1px solid var(--line);height:220px;background:var(--surface-2)}
 .mapbox iframe{width:100%;height:100%;border:0;display:block}
 </style>
-<link rel="stylesheet" href="design.css?v=20261223c">
+<link rel="stylesheet" href="design.css?v=20261223d">
 
 <div class="shell">
   <aside class="rail">
@@ -498,17 +498,17 @@ body.ess .main{padding-bottom:40px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
-<script src="config.js?v=20261223c"></script>
-<script src="engine.js?v=20261223c"></script>
-<script src="io.js?v=20261223c"></script>
-<script src="lease.js?v=20261223c"></script>
-<script src="rental.js?v=20261223c"></script>
-<script src="hr.js?v=20261223c"></script>
-<script src="attendance.js?v=20261223c"></script>
-<script src="attendance_ui.js?v=20261223c"></script>
-<script src="tablekit.js?v=20261223c"></script>
-<script src="i18n_ar.js?v=20261223c"></script>
-<script src="i18n_att_ar.js?v=20261223c"></script>
+<script src="config.js?v=20261223d"></script>
+<script src="engine.js?v=20261223d"></script>
+<script src="io.js?v=20261223d"></script>
+<script src="lease.js?v=20261223d"></script>
+<script src="rental.js?v=20261223d"></script>
+<script src="hr.js?v=20261223d"></script>
+<script src="attendance.js?v=20261223d"></script>
+<script src="attendance_ui.js?v=20261223d"></script>
+<script src="tablekit.js?v=20261223d"></script>
+<script src="i18n_ar.js?v=20261223d"></script>
+<script src="i18n_att_ar.js?v=20261223d"></script>
 <script>
 /* Language layer: translates rendered text nodes + attributes when Arabic is on; flips the page to RTL. */
 (function(){
@@ -1344,9 +1344,9 @@ function openRenewal(id,empNo){
   const body=`
    <div class="fgrid">
     <div class="field"><label for="r_emp">Employee<span class="ar">الموظف</span></label><select id="r_emp" ${locked?"disabled":""}><option value="">Select…</option>${emps.map(e=>`<option value="${h(e.empNo)}" ${e.empNo===r.empNo?"selected":""}>${h(e.empNo)} — ${h(e.nameEn||e.nameAr)} — ${h(e.iqamaNo||"")}</option>`).join("")}</select></div>
+    <div class="field"><label for="r_fee">Employee type (fees)<span class="ar">نوع الموظف (الرسوم)</span></label><select id="r_fee" ${locked||(r.payments&&r.payments.wp&&r.payments.wp.sadadNo)?"disabled":""}>${["Standard","Factory"].map(k=>`<option value="${k}" ${(r.feeType||((empBy(r.empNo)||{}).levyExempt?"Factory":"Standard"))===k?"selected":""}>${k==="Factory"?"Factory employee":"Standard"} · ${money(wpYear(k))} a year</option>`).join("")}</select></div>
     <div class="field"><label for="r_req">Request date<span class="ar">تاريخ الطلب</span></label><input id="r_req" type="date" value="${h(r.requestDate)}" ${locked?"readonly":""}></div>
     <div class="field"><label for="r_months">Renewal period<span class="ar">مدة التجديد</span></label><select id="r_months" ${locked?"disabled":""}>${[3,6,9,12].map(m=>`<option value="${m}" ${+r.months===m?"selected":""}>${m} months</option>`).join("")}</select></div>
-    <div class="field"><label for="r_fee">Levy + work permit<span class="ar">المقابل المالي ورخصة العمل</span></label><select id="r_fee" ${locked||(r.payments&&r.payments.wp&&r.payments.wp.sadadNo)?"disabled":""}>${["Standard","Factory"].map(k=>`<option value="${k}" ${(r.feeType||((empBy(r.empNo)||{}).levyExempt?"Factory":"Standard"))===k?"selected":""}>${k==="Factory"?"Factory employee":"Standard"} · ${money(wpYear(k))} a year</option>`).join("")}</select></div>
     <div class="field"><label for="r_old">Current Iqama expiry<span class="ar">تاريخ الانتهاء الحالي</span></label><input id="r_old" type="date" value="${h(r.oldExpiry||"")}" ${locked?"readonly":""}></div>
     <div class="field"><label for="r_other">Other fees (SAR)<span class="ar">رسوم أخرى</span></label><input id="r_other" type="number" step="0.01" min="0" value="${h(r.otherFees||0)}" ${locked?"readonly":""}></div>
     <div class="field"><label for="r_notes">Notes</label><input id="r_notes" value="${h(r.notes||"")}"></div>
@@ -2293,9 +2293,20 @@ document.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&$("#ov")) closeM
 const MQ={VIEWS,S,$,h,money,money0,fd,hj,today,toast,openModal,closeModal,confirmBox,put,del,withNumberLock,nextId,settings,hrCfg,activeStaff,empBy,empName,svgI,go,saveFile,
   render:()=>scheduleRender(),renderNow:()=>render(),E,IO,HRX,COLS,
   get db(){return db;},get sb(){return sb;},get uid(){return uid;},get role(){return appRole;},get readOnly(){return readOnly;}};
+/* a tab left open picks up new versions by itself; it waits while a form is open */
+(function(){
+  const cur=((document.querySelector('script[src*="engine.js"]')||{}).src||"").split("v=")[1]; if(!cur||!/github\.io$/.test(location.hostname)) return; let next="";
+  const go=()=>{ const u=new URL(location.href); u.searchParams.set("u",next); location.replace(u.href); };
+  const busy=()=>!!$("#ov")||/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement||{}).tagName||"");
+  function offer(){ if(!next) return; let tried=""; try{ tried=sessionStorage.getItem("mqd-u"); }catch(e){}
+    if(!busy()&&tried!==next){ try{ sessionStorage.setItem("mqd-u",next); }catch(e){ return; } return go(); }
+    if(!$("#updBar")){ const b=document.createElement("button"); b.id="updBar"; b.type="button"; b.className="btn pri"; b.textContent="New version ready. Tap to update"; b.onclick=()=>{ if($("#ov")&&!confirm("Unsaved changes in this form will be lost. Update now?")) return; go(); }; document.body.appendChild(b); } }
+  async function check(){ if(document.hidden) return; try{ const r=await fetch(location.pathname+"?c="+Date.now(),{cache:"no-store"}); if(!r.ok) return; const m=(await r.text()).match(/engine\.js\?v=([0-9a-z]+)/); if(m&&m[1]>cur){ next=m[1]; offer(); } }catch(e){} }
+  setInterval(check,60000); document.addEventListener("visibilitychange",check); setTimeout(check,3000);
+})();
 const TK=window.TableKit?window.TableKit(MQ):null;
 const AU=window.AttendanceUI?window.AttendanceUI(MQ):null;
 window.__rerender=render; if(window.I18N) I18N.start(); render(); connect();
 })();
 </script>
-<script src="design.js?v=20261223c"></script>
+<script src="design.js?v=20261223d"></script>
