@@ -535,3 +535,22 @@ body.ess .top{margin-inline:-16px;padding-inline:16px}
   .panel,.tbl-wrap,.kpi{box-shadow:none;break-inside:avoid}
   body{background:#fff;color:#000}
 }
+
+/* search and filter bar (tablekit.js) */
+.tk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.tk-f{display:flex;flex-wrap:wrap;gap:8px}
+.tk select{max-width:180px;min-height:38px;border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:6px 10px;font-size:13px}
+.tk select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--ring)}
+.tk-more{display:none}
+.tk-n{font-variant-numeric:tabular-nums}
+.tk-sel{margin-bottom:6px}
+body.ess #gsBtn{display:none}
+.gs-r{margin-top:12px;max-height:56vh;overflow:auto}
+.gs{text-align:start;width:100%}
+@media (max-width:760px){
+  .tk .search{flex:1 1 100%}
+  .tk-more{display:inline-flex}
+  .tk-f{display:none;flex:1 1 100%}
+  .tk.open .tk-f{display:grid;grid-template-columns:1fr 1fr}
+  .tk select{max-width:none;width:100%;font-size:16px}
+}

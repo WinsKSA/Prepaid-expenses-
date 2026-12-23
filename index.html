@@ -465,7 +465,7 @@ body.ess .main{padding-bottom:40px}
 .mapbox{border-radius:12px;overflow:hidden;border:1px solid var(--line);height:220px;background:var(--surface-2)}
 .mapbox iframe{width:100%;height:100%;border:0;display:block}
 </style>
-<link rel="stylesheet" href="design.css?v=20261219f">
+<link rel="stylesheet" href="design.css?v=20261223a">
 
 <div class="shell">
   <aside class="rail">
@@ -480,6 +480,7 @@ body.ess .main{padding-bottom:40px}
       <span class="conn" id="conn">Connecting…</span>
       <button class="conn" id="gsChip" hidden data-act="gsSync" style="border:0;cursor:pointer">Google Sheets</button>
       <div class="langsw" role="group" aria-label="Language"><button data-lang="en">EN</button><button data-lang="ar">عربي</button></div>
+      <button class="tbtn" id="gsBtn" data-act="globalSearch" title="Search everything (Ctrl+K)" aria-label="Search everything (Ctrl+K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></button>
       <button class="bell" id="bellBtn" aria-label="Open notifications">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
         <span class="badge" id="bellCount">0</span>
@@ -497,16 +498,17 @@ body.ess .main{padding-bottom:40px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
-<script src="config.js?v=20261219f"></script>
-<script src="engine.js?v=20261219f"></script>
-<script src="io.js?v=20261219f"></script>
-<script src="lease.js?v=20261219f"></script>
-<script src="rental.js?v=20261219f"></script>
-<script src="hr.js?v=20261219f"></script>
-<script src="attendance.js?v=20261219f"></script>
-<script src="attendance_ui.js?v=20261219f"></script>
-<script src="i18n_ar.js?v=20261219f"></script>
-<script src="i18n_att_ar.js?v=20261219f"></script>
+<script src="config.js?v=20261223a"></script>
+<script src="engine.js?v=20261223a"></script>
+<script src="io.js?v=20261223a"></script>
+<script src="lease.js?v=20261223a"></script>
+<script src="rental.js?v=20261223a"></script>
+<script src="hr.js?v=20261223a"></script>
+<script src="attendance.js?v=20261223a"></script>
+<script src="attendance_ui.js?v=20261223a"></script>
+<script src="tablekit.js?v=20261223a"></script>
+<script src="i18n_ar.js?v=20261223a"></script>
+<script src="i18n_att_ar.js?v=20261223a"></script>
 <script>
 /* Language layer: translates rendered text nodes + attributes when Arabic is on; flips the page to RTL. */
 (function(){
@@ -929,7 +931,8 @@ function render(){
   $("#bellBtn").classList.toggle("urgent",urgent>0&&!S.ui.rang&&loaded); if(urgent&&loaded) S.ui.rang=true;
   if(S.signedOut){ vw.innerHTML=""; return; }
   if(S.noDb&&S.ui.view!=="guide"){ vw.innerHTML=`<div class="panel"><div class="empty"><b>This copy is not connected to your data · هذه النسخة غير متصلة ببياناتك</b>Sign in to see and save your records.</div></div>`; return; }
-  try{ vw.innerHTML = loaded||S.ui.view==="guide" ? fn() : `<div class="empty"><b>Loading records…</b>Employees, renewals, visas and contracts appear here as soon as they sync.</div>`; if(AU) AU.after(); }
+  if(TK) TK.before();
+  try{ vw.innerHTML = loaded||S.ui.view==="guide" ? fn() : `<div class="empty"><b>Loading records…</b>Employees, renewals, visas and contracts appear here as soon as they sync.</div>`; if(AU) AU.after(); if(TK&&loaded) TK.after(); }
   catch(e){ console.error(e); $("#view").innerHTML=`<div class="warnbox">This screen could not be drawn: ${h(e.message)}</div>`; }
   if(loaded&&S.ui.animate){ countUp(); S.ui.animate=false; }
 }
@@ -2168,6 +2171,7 @@ let modalBtns=[];
 function openModal(title,body,btns){
   modalBtns=btns||[];
   $("#modalRoot").innerHTML=`<div class="overlay" id="ov"><div class="modal" role="dialog" aria-modal="true" aria-label="${h(title)}"><header><h3>${h(title)}</h3><button class="btn sm" data-close="1" aria-label="Close">✕</button></header><div class="body">${body}</div>${modalBtns.length?`<footer>${modalBtns.map((b,i)=>`<button class="btn ${b.cls||""}" data-mbtn="${i}" ${readOnly&&b.cls!=="ghost"?"disabled":""}>${h(b.label)}</button>`).join("")}</footer>`:""}</div></div>`;
+  if(TK) TK.modal();
 }
 function closeModal(){ $("#modalRoot").innerHTML=""; modalBtns=[]; }
 function confirmBox(msg,fn){ openModal("Please confirm",`<p>${h(msg)}</p>`,[{label:"Cancel",fn:closeModal},{label:"Yes, continue",cls:"danger",fn}]); }
@@ -2236,6 +2240,7 @@ document.addEventListener("click",async ev=>{
     case "import": return openImport();
     case "template": return saveFile("Employee-import-template.xlsx",IO.employeeTemplate());
     case "assignCC": return openAssignCC();
+    case "globalSearch": return TK&&TK.openGlobal();
     case "bulkStatus": return openPickStatus();
     case "export": case "exportAmort": return exportAll();
     case "moreEmp": S.ui.empLimit=1e9; return render();
@@ -2270,11 +2275,12 @@ document.addEventListener("mouseover",ev=>{ const t=ev.target.closest&&ev.target
 document.addEventListener("mousemove",ev=>{ if(tipEl.hidden) return; const w=tipEl.offsetWidth, hh=tipEl.offsetHeight; let x=ev.clientX+14, y=ev.clientY+14; if(x+w>innerWidth-8) x=ev.clientX-w-14; if(y+hh>innerHeight-8) y=ev.clientY-hh-14; tipEl.style.left=x+"px"; tipEl.style.top=y+"px"; });
 document.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&$("#ov")) closeModal(); });
 
-const MQ={S,$,h,money,money0,fd,hj,today,toast,openModal,closeModal,confirmBox,put,del,withNumberLock,nextId,settings,hrCfg,activeStaff,empBy,empName,svgI,go,saveFile,
+const MQ={VIEWS,S,$,h,money,money0,fd,hj,today,toast,openModal,closeModal,confirmBox,put,del,withNumberLock,nextId,settings,hrCfg,activeStaff,empBy,empName,svgI,go,saveFile,
   render:()=>scheduleRender(),renderNow:()=>render(),E,IO,HRX,COLS,
   get db(){return db;},get sb(){return sb;},get uid(){return uid;},get role(){return appRole;},get readOnly(){return readOnly;}};
+const TK=window.TableKit?window.TableKit(MQ):null;
 const AU=window.AttendanceUI?window.AttendanceUI(MQ):null;
 window.__rerender=render; if(window.I18N) I18N.start(); render(); connect();
 })();
 </script>
-<script src="design.js?v=20261219f"></script>
+<script src="design.js?v=20261223a"></script>
