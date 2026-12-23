@@ -77,7 +77,7 @@
       bar.innerHTML = (own ? "" : `<input id="tkQ" class="search" type="search" autocomplete="off" placeholder="Search this screen…" aria-label="Search this screen…" value="${h(cur.q)}">`) +
         (facets.length ? `<button type="button" class="btn tk-more" id="tkMore" aria-expanded="${cur.open}">Filters</button><div class="tk-f">${facets.map((x, i) => `<select id="tkF${i}" data-k="${h(x.k)}" aria-label="${h(x.k)}"><option value="">${h(x.k)}</option>${x.v.map(v => `<option value="${h(v)}" ${cur.f[x.k] === v ? "selected" : ""}>${h(v)}</option>`).join("")}</select>`).join("")}</div>` : "") +
         `<span class="sub tk-n" id="tkN" role="status"></span><button type="button" class="btn sm" id="tkX" hidden>Clear</button>`;
-      V.insertBefore(bar, V.firstChild);
+      const hz = V.querySelector(":scope>.hz"); V.insertBefore(bar, hz ? hz.nextSibling : V.firstChild);
       bar.addEventListener("input", ev => { if (ev.target.id === "tkQ") { cur.q = ev.target.value; apply(); } });
       bar.addEventListener("change", ev => { if (ev.target.dataset.k) { cur.f[ev.target.dataset.k] = ev.target.value; apply(); } });
       bar.addEventListener("click", ev => {

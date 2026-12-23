@@ -2,13 +2,13 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#12261F">
+<meta name="theme-color" content="#24121F">
 <title>Muqeem Desk</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@200;300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: operations console — fixed left rail of modules, a status bar on top, dense tables in the work area. */
 :root{
@@ -465,27 +465,30 @@ body.ess .main{padding-bottom:40px}
 .mapbox{border-radius:12px;overflow:hidden;border:1px solid var(--line);height:220px;background:var(--surface-2)}
 .mapbox iframe{width:100%;height:100%;border:0;display:block}
 </style>
-<link rel="stylesheet" href="design.css?v=20261223f">
+<link rel="stylesheet" href="design.css?v=20261223g">
+<link rel="stylesheet" href="theme.css?v=20261223g">
 
 <div class="shell">
   <aside class="rail">
     <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.2c.6-1.5 1.8-2.2 3.2-2.2s2.6.7 3.2 2.2M14.5 10h4M14.5 13.5h3"/></svg></span><div><b id="brandName">Muqeem Desk</b><span>Iqama · Jawazat · Prepaids</span></div></div>
-    <nav class="nav" id="nav"></nav>
-    <div class="rail-foot">Fees per MHRSD / Jawazat · Oct 2026</div>
-  </aside>
-  <main class="main">
-    <div class="top">
-      <h1 id="viewTitle">Dashboard</h1>
-      <div class="datechip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg><div><b id="asofG"></b><span id="asofH"></span></div></div>
+    <div class="ws" id="ws" role="navigation" aria-label="Work areas"></div>
+    <div class="tools">
+      <button class="tbtn" id="gsBtn" data-label="Search" data-act="globalSearch" title="Search everything (Ctrl+K)" aria-label="Search everything (Ctrl+K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></button>
       <span class="conn" id="conn">Connecting…</span>
       <button class="conn" id="gsChip" hidden data-act="gsSync" style="border:0;cursor:pointer">Google Sheets</button>
       <div class="langsw" role="group" aria-label="Language"><button data-lang="en">EN</button><button data-lang="ar">عربي</button></div>
-      <button class="tbtn" id="gsBtn" data-act="globalSearch" title="Search everything (Ctrl+K)" aria-label="Search everything (Ctrl+K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></button>
       <button class="bell" id="bellBtn" aria-label="Open notifications">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
         <span class="badge" id="bellCount">0</span>
       </button>
       <button class="userchip" id="userChip" hidden data-act="userMenu"></button>
+    </div>
+  </aside>
+  <nav class="nav" id="nav" aria-label="Screens"></nav>
+  <main class="main">
+    <div class="top">
+      <h1 id="viewTitle">Dashboard</h1>
+      <div class="datechip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg><div><b id="asofG"></b><span id="asofH"></span></div></div>
     </div>
     <div id="demoBar"></div>
     <div id="view"></div>
@@ -498,28 +501,30 @@ body.ess .main{padding-bottom:40px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
-<script src="config.js?v=20261223f"></script>
-<script src="engine.js?v=20261223f"></script>
-<script src="io.js?v=20261223f"></script>
-<script src="lease.js?v=20261223f"></script>
-<script src="rental.js?v=20261223f"></script>
-<script src="hr.js?v=20261223f"></script>
-<script src="attendance.js?v=20261223f"></script>
-<script src="attendance_ui.js?v=20261223f"></script>
-<script src="tablekit.js?v=20261223f"></script>
-<script src="ocr.js?v=20261223f"></script>
-<script src="i18n_ar.js?v=20261223f"></script>
-<script src="i18n_att_ar.js?v=20261223f"></script>
+<script src="config.js?v=20261223g"></script>
+<script src="engine.js?v=20261223g"></script>
+<script src="io.js?v=20261223g"></script>
+<script src="lease.js?v=20261223g"></script>
+<script src="rental.js?v=20261223g"></script>
+<script src="hr.js?v=20261223g"></script>
+<script src="attendance.js?v=20261223g"></script>
+<script src="attendance_ui.js?v=20261223g"></script>
+<script src="tablekit.js?v=20261223g"></script>
+<script src="ocr.js?v=20261223g"></script>
+<script src="i18n_ar.js?v=20261223g"></script>
+<script src="i18n_att_ar.js?v=20261223g"></script>
+<script src="i18n_ar2.js?v=20261223g"></script>
 <script>
 /* Language layer: translates rendered text nodes + attributes when Arabic is on; flips the page to RTL. */
 (function(){
   let lang="en"; try{ lang=localStorage.getItem("mqd-lang")||((navigator.language||"").startsWith("ar")?"ar":"en"); }catch(e){}
   const D=()=>window.I18N_AR||{exact:{},patterns:[]};
+  const AM={Jan:"يناير",Feb:"فبراير",Mar:"مارس",Apr:"أبريل",May:"مايو",Jun:"يونيو",Jul:"يوليو",Aug:"أغسطس",Sep:"سبتمبر",Oct:"أكتوبر",Nov:"نوفمبر",Dec:"ديسمبر"};
   let pats=null; const compiled=()=>pats||(pats=(D().patterns||[]).map(([re,to])=>{ try{ return [new RegExp("^"+re+"$"),to]; }catch(e){ return null; } }).filter(Boolean));
   function tr(s){
     const t=s.trim(); if(!t||!/[A-Za-z]/.test(t)) return null;
     const ex=D().exact||{}; let out=ex[t];
-    if(out==null){ for(const [re,to] of compiled()){ if(re.test(t)){ out=t.replace(re,to); break; } } }
+    if(out==null){ for(const [re,to] of compiled()){ if(re.test(t)){ out=t.replace(re,to).replace(/\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})\b/g,(m,d,mo,y)=>d+" "+AM[mo]+" "+y); break; } } }
     if(out==null) return null;
     return s.replace(t,out);
   }
@@ -894,9 +899,15 @@ const IC={
 };
 const svgI=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||""}</svg>`;
 const TABS=["dashboard","att","me","employees"];
+/* six work areas on top; the screens of the open area below */
+const AREAS=[["Today","dashboard"],["Attendance","att"],["Staff and Iqamas","employees"],["Accounting","leases"],["HR and payroll","hr"],["Settings","settings"]];
+const areaOf=id=>{ let g=-1; for(const v of VIEWS){ if(v.grp) g++; else if(v.id===id) return g; } return 0; };
 function renderNav(cnt){
-  $("#nav").innerHTML=VIEWS.map(v=>v.grp?`<div class="grp">${h(v.grp)}</div>`:
-    `<button data-nav="${v.id}" aria-current="${S.ui.view===v.id}" title="${h(v.en)}"><span class="ico">${svgI(v.id)}</span><span class="lbl">${h(v.en)}<br><small>${h(v.ar)}</small></span>${v.badge&&cnt?`<span class="badge">${cnt}</span>`:""}${v.badge3&&AU&&AU.rqBadge()?`<span class="badge">${AU.rqBadge()}</span>`:""}${v.badge2&&AU&&AU.badge()?`<span class="badge" style="background:var(--amber)">${AU.badge()}</span>`:""}</button>`).join("");
+  const cur=areaOf(S.ui.view); S.ui.areaLast=S.ui.areaLast||{}; S.ui.areaLast[cur]=S.ui.view;
+  const bd=v=>v.badge&&cnt?`<span class="badge">${cnt}</span>`:v.badge3&&AU&&AU.rqBadge()?`<span class="badge">${AU.rqBadge()}</span>`:v.badge2&&AU&&AU.badge()?`<span class="badge" style="background:var(--amber)">${AU.badge()}</span>`:"";
+  $("#ws").innerHTML=AREAS.map((a,i)=>`<button type="button" data-area="${i}" aria-current="${i===cur}">${a[0]}</button>`).join("");
+  let g=-1; $("#nav").innerHTML=VIEWS.map(v=>{ if(v.grp){ g++; return ""; } return g!==cur?"":`<button data-nav="${v.id}" aria-current="${S.ui.view===v.id}"><span class="lbl">${h(window.I18N&&I18N.lang==="ar"?v.ar:v.en)}</span>${bd(v)}</button>`; }).join("");
+  const on=$('#nav [aria-current="true"]'); if(on&&$("#nav").scrollWidth>$("#nav").clientWidth) on.scrollIntoView({block:"nearest",inline:"center"});
   const short={dashboard:"Home",att:"Attendance",me:"Check in",employees:"People",alerts:"Alerts"};
   const inMore=!TABS.includes(S.ui.view);
   $("#tabbar").innerHTML=TABS.map(id=>`<button data-nav="${id}" aria-current="${S.ui.view===id}"><span class="tico">${svgI(id)}</span>${short[id]}${id==="alerts"&&cnt?`<span class="badge">${cnt}</span>`:""}</button>`).join("")+
@@ -914,7 +925,7 @@ function go(view){ S.ui.view=view; S.ui.animate=true; render(); window.scrollTo(
 function render(){
   const st=settings();
   $("#brandName").textContent = st.company && st.company!=="Company name" ? st.company : "Muqeem Desk";
-  $("#asofG").textContent = new Date(today()+"T00:00:00Z").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+  $("#asofG").textContent = new Date(today()+"T00:00:00Z").toLocaleDateString(window.I18N&&I18N.lang==="ar"?"ar-SA-u-ca-gregory-nu-latn":"en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
   try{ $("#asofH").textContent = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(today()+"T00:00:00Z")); }catch(e){ $("#asofH").textContent=hj(today())+" هـ"; }
   const act=activeAlerts();
   const urgent=act.filter(a=>a.severity==="expired"||a.severity==="critical").length;
@@ -922,7 +933,7 @@ function render(){
   renderNav(act.length); { const el=$("#gsChip"); if(el) el.hidden=!(db&&(db.gas||gsId())); }
   if(!S.gsInit&&db&&!db.gas&&gsId()&&COLS.every(c=>S.loaded[c])){ S.gsInit=true; setTimeout(()=>gsSync(false),3000); }
   const v=VIEWS.find(x=>x.id===S.ui.view)||VIEWS[1];
-  $("#viewTitle").innerHTML=`${h(v.en)}<small>${h(v.ar)}</small>`;
+  $("#viewTitle").textContent=window.I18N&&I18N.lang==="ar"?v.ar:v.en;
   document.body.classList.toggle("ess",!!S.essOnly);
   if(S.essOnly) S.ui.view=S.kiosk?"kiosk":"me";
   const db0=$("#demoBar"); if(db0) db0.innerHTML=S.demo?`<div class="demo-bar"><b>Preview with sample data.</b><span>Nothing you change here is saved. Open the app without <code>?demo</code> to use your live records.</span></div>`:"";
@@ -939,6 +950,23 @@ function render(){
 }
 
 /* ---------- dashboard ---------- */
+/* the Horizon: every Iqama on the week it runs out, for the next 13 weeks */
+function horizonData(){ const t=today(); const w=Array.from({length:14},()=>[]); S.employees.filter(e=>["Active","On Vacation","Suspended",""].includes(e.status||"")).forEach(e=>{ const d=E.effectiveExpiry(e,S.renewals); if(!d) return; const n=E.daysBetween(t,d); if(n<0) w[0].push({e,d,n}); else if(n<91) w[1+Math.floor(n/7)].push({e,d,n}); }); w.forEach(x=>x.sort((a,b)=>a.n-b.n)); return w; }
+const arN=(n,one,two,few,many)=>n===1?one:n===2?two:n%100>=3&&n%100<=10?`${n} ${few}`:`${n} ${many}`;
+function vHorizon(){
+  const w=horizonData(), t=today(), st=settings(), ar=window.I18N&&I18N.lang==="ar", late=w[0].length, all=w.flat().filter(x=>x.n<=30), soon=all.length-late, q=w.flat().length;
+  const cost=all.reduce((a,{e})=>a+(+st.iqamaFeeYear||0)+wpYear(e.levyExempt?"Factory":"Standard")+(e.depPayer==="Company"?(+e.dependents||0)*(+st.depFeeMonth||0)*12:0),0);
+  const N=(n)=>arN(n,"إقامة واحدة","إقامتان","إقامات","إقامة");
+  const head=ar?(late&&soon?`لديك ${N(late)} منتهية، و${N(soon)} تنتهي خلال 30 يوماً`:late?`لديك ${N(late)} منتهية تحتاج إلى تجديد`:soon?`${N(soon)} تنتهي خلال 30 يوماً`:"لا توجد إقامات تنتهي خلال 30 يوماً")
+    :(late&&soon?`${late} Iqama${late>1?"s have":" has"} expired and ${soon} more run${soon>1?"":"s"} out within 30 days`:late?`${late} expired Iqama${late>1?"s need":" needs"} renewal`:soon?`${soon} Iqama${soon>1?"s run":" runs"} out within 30 days`:"No Iqama runs out in the next 30 days");
+  const sub=all.length?(ar?`تجديدها لمدة سنة يكلف نحو <b>${money0(cost)} ريال</b> قبل الغرامات. اضغط على أي أسبوع لعرض الأسماء.`:`A one-year renewal costs about <b>SAR ${money0(cost)}</b> before fines. Select a week to see the names.`):q?(ar?"اضغط على أي أسبوع لعرض الأسماء.":"Select a week to see the names."):(ar?"أضف تواريخ انتهاء الإقامات لتظهر هنا.":"Add Iqama expiry dates to see them here.");
+  const col=n=>n<0?"#FF7D8B":n<=15?"#FF9F45":n<=30?"#F6B70E":"#E9D7A6"; let k=0;
+  const lab=i=>new Date(E.addDays(t,(i-1)*7)+"T00:00:00Z").toLocaleDateString(ar?"ar-SA-u-ca-gregory-nu-latn":"en-GB",{day:"numeric",month:"short",timeZone:"UTC"});
+  return `<section class="hz no-tr"><h2>${head}</h2><p>${sub}</p><div class="hz-row">${w.map((x,i)=>`<button type="button" class="hz-w ${i?"":"late"}" data-hz="${i}" ${x.length?"":"disabled"} aria-label="${i?(ar?"أسبوع ":"Week of ")+lab(i):(ar?"منتهية":"Expired")}: ${x.length}"><b>${x.length}</b><div class="hz-d">${x.slice(0,i?40:90).map(y=>`<i style="--c:${col(y.n)};--n:${k++}"></i>`).join("")}</div><span>${i?lab(i):(ar?"منتهية":"Expired")}</span></button>`).join("")}</div></section>`;
+}
+function openHorizon(i){
+  const x=horizonData()[i]||[]; openModal(i?`Iqamas from ${fd(E.addDays(today(),(i-1)*7))} to ${fd(E.addDays(today(),i*7-1))}`:"Expired Iqamas",`<div class="mlist">${x.map(({e,d,n})=>`<button type="button" class="mcard" data-profile="${h(e.empNo)}"><span class="t">${h(empName(e))}</span><span class="r">${sevPill(n<0?"expired":n<=15?"critical":n<=30?"warning":"notice",n<0?-n+"d overdue":n+"d")}</span><span class="s"><span class="mono">${h(e.empNo)}</span><span class="mono">${h(e.iqamaNo||"")}</span><span>${fd(d)}</span><span>${h(E.costCentre(e)||"")}</span></span></button>`).join("")}</div>`,[]);
+}
 function vDashboard(){
   const st=settings(), t=today(), al=allAlerts();
   const cnt=(cat,sev)=>al.filter(a=>(!cat||a.category===cat)&&(!sev||sev.includes(a.severity))).length;
@@ -959,11 +987,8 @@ function vDashboard(){
     return `<div class="panel"><div class="empty"><b>No records yet</b>Start by importing your employee sheet (Excel) or adding employees one by one. Employee numbers are generated automatically.<div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri" data-act="import">Import employees from Excel</button><button class="btn" data-act="addEmp">Add employee</button><button class="btn" data-act="addCon">Add rent contract</button></div></div></div>`;
   }
   const noExp=activeEmps.filter(e=>!e.saudi&&!E.effectiveExpiry(e,S.renewals)).length;
-  return `${AU?AU.dashStrip():""}${noExp?`<div class="warnbox row" style="margin-bottom:14px"><span><b>${noExp} active employees have no Iqama expiry date</b>, so they cannot get reminders yet. Add the dates (or re-import with an expiry column).</span><span class="spacer"></span><button class="btn sm" data-act="showNoExp">Show them</button></div>`:""}
+  return `${vHorizon()}${AU?AU.dashStrip():""}${noExp?`<div class="warnbox row" style="margin-bottom:14px"><span><b>${noExp} active employees have no Iqama expiry date</b>, so they cannot get reminders yet. Add the dates (or re-import with an expiry column).</span><span class="spacer"></span><button class="btn sm" data-act="showNoExp">Show them</button></div>`:""}
   <div class="kpis">
-    <button class="kpi red" data-goalert="expired"><span class="tag"><i></i>Expired</span><span class="v" data-n="${health[0].v}">${health[0].v}</span><span class="l">Iqamas expired · منتهية</span></button>
-    <button class="kpi red" data-goalert="critical"><span class="tag"><i></i>Urgent</span><span class="v" data-n="${health[1].v}">${health[1].v}</span><span class="l">Iqamas due ≤ 15 days</span></button>
-    <button class="kpi amber" data-goalert="warning"><span class="tag"><i></i>This month</span><span class="v" data-n="${health[1].v+health[2].v}">${health[1].v+health[2].v}</span><span class="l">Iqamas due ≤ 30 days</span></button>
     <button class="kpi blue" data-nav="renewals"><span class="tag"><i></i>Workflow</span><span class="v" data-n="${open}">${open}</span><span class="l">Open renewal requests</span></button>
     <button class="kpi blue" data-nav="visas"><span class="tag"><i></i>Jawazat</span><span class="v">${outside}${notRet?` <small style="color:var(--red);font-size:14px">+${notRet} late</small>`:""}</span><span class="l">Employees outside KSA</span></button>
     <button class="kpi green" data-nav="amort"><span class="tag"><i></i>Prepaid</span><span class="v" data-n="${rfo.closing||0}" data-fmt="m">${money0(rfo.closing)}</span><span class="l">Prepaid balance (SAR) · month end</span></button>
@@ -980,10 +1005,8 @@ function vDashboard(){
   </div>
   <div class="grid2">
     <div class="panel"><h2>Iqama health <small>حالة الإقامات</small></h2>${donut(health,String(activeEmps.length),"active")}</div>
-    <div class="panel"><h2>Expiry timeline — next 120 days <small>الجدول الزمني للانتهاء</small></h2>${expiryStrip(strip)}<div class="sub">Each dot is one employee. Hover for the name and date.</div></div>
-  </div>
-  <div class="panel" style="margin-bottom:16px"><h2>Renewal pipeline <small>مراحل التجديد</small></h2>
-    <div class="pipeline">${pipe.map(p=>`<button data-renfilter="${h(p.s)}"><b>${p.n}</b><span>${h(p.s)}</span></button>`).join("")}</div>
+    <div class="panel"><h2>Renewal pipeline <small>مراحل التجديد</small></h2>
+      <div class="pipeline">${pipe.map(p=>`<button data-renfilter="${h(p.s)}"><b>${p.n}</b><span>${h(p.s)}</span></button>`).join("")}</div></div>
   </div>
   <div class="grid3">
     <div class="panel"><h2>Passports</h2>${cnt("Passport")} passports expire within ${st.passportAlertDays} days.</div>
@@ -2100,7 +2123,7 @@ function vGuide(){
   <div class="panel prose"><h2>KSA rules used <small>الأنظمة المعتمدة</small></h2>
   <ul>
    <li><b>Iqama fee:</b> SAR 650 per year. It can be renewed for 3, 6, 9 or 12 months with the fee prorated.</li>
-   <li><b>Expat levy (المقابل المالي):</b> SAR 800 per month when expats outnumber Saudis, SAR 700 when Saudis ≥ expats. Industrial-licensed establishments are exempt from 1 Jan 2026. Small establishments may be exempt for 2–4 workers until about March 2027: mark those employees "levy exempt".</li>
+   <li><b>Expat levy (المقابل المالي):</b> SAR 800 per month when expats outnumber Saudis, SAR 700 when Saudis ≥ expats. Industrial-licensed establishments are exempt from 1 Jan 2026. Small establishments may be exempt for 2–4 workers until about March 2027: mark those employees "Factory employee".</li>
    <li><b>Work permit fee:</b> SAR 100 per year.</li>
    <li><b>Dependents fee:</b> SAR 400 per dependent per month.</li>
    <li><b>Late renewal:</b> 3-day grace period, then SAR 500 for the 1st offense and SAR 1,000 for the 2nd. A 3rd offense can lead to deportation.</li>
@@ -2242,7 +2265,7 @@ function confirmBox(msg,fn){ openModal("Please confirm",`<p>${h(msg)}</p>`,[{lab
 
 /* ---------- events ---------- */
 document.addEventListener("click",async ev=>{
-  const t=ev.target.closest("[data-nav],[data-act],[data-editemp],[data-renewemp],[data-openren],[data-govfile],[data-empstatus],[data-paypart],[data-step],[data-renfilter],[data-openvisa],[data-visafilter],[data-editcon],[data-lease],[data-lact],[data-profile],[data-loan],[data-letter],[data-leavef],[data-leaveact],[data-eosb],[data-payinst],[data-amcat],[data-alertcat],[data-alertact],[data-goalert],[data-mbtn],[data-close],[data-lang],[data-a],#bellBtn,#ov");
+  const t=ev.target.closest("[data-nav],[data-act],[data-editemp],[data-renewemp],[data-openren],[data-govfile],[data-empstatus],[data-paypart],[data-step],[data-renfilter],[data-openvisa],[data-visafilter],[data-editcon],[data-lease],[data-lact],[data-profile],[data-loan],[data-letter],[data-leavef],[data-leaveact],[data-eosb],[data-payinst],[data-amcat],[data-alertcat],[data-alertact],[data-goalert],[data-mbtn],[data-close],[data-lang],[data-a],#bellBtn,#ov,[data-area],[data-hz]");
   if(!t) return;
   if(t.id==="ov"){ if(ev.target.id==="ov") closeModal(); return; }
   if(t.id==="bellBtn") return go("alerts");
@@ -2257,6 +2280,8 @@ document.addEventListener("click",async ev=>{
   if(d.govfile){ ev.stopPropagation(); return viewGov(d.govfile); }
   if(d.step){ ev.stopPropagation(); return openStep(d.step); }
   if(d.payinst){ const [c,n]=d.payinst.split("|"); return payInstallment(c,n); }
+  if(d.area) return go((S.ui.areaLast||{})[d.area]||AREAS[+d.area][1]);
+  if(d.hz) return openHorizon(+d.hz);
   if(d.nav) return go(d.nav);
   if(d.editemp) return openEmployee(d.editemp);
   if(d.openren) return openRenewal(d.openren);
@@ -2359,4 +2384,4 @@ const AU=window.AttendanceUI?window.AttendanceUI(MQ):null;
 window.__rerender=render; if(window.I18N) I18N.start(); render(); connect();
 })();
 </script>
-<script src="design.js?v=20261223f"></script>
+<script src="design.js?v=20261223g"></script>

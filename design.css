@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Readex+Pro:wght@200;300&display=swap");
 /* =====================================================================
    Muqeem Desk design system — "Najdi ledger"
    One file, loaded after the inline styles in index.html, so it wins.
@@ -522,7 +521,7 @@ body.ess .top{margin-inline:-16px;padding-inline:16px}
 }
 
 /* ---------- 17. Motion, contrast, print ---------- */
-.enter .kpi,.enter .panel,.enter .tbl-wrap,.enter .pipeline button{animation:rise .4s var(--ease) both}
+.enter .kpi,.enter .panel,.enter .tbl-wrap,.enter .pipeline button{animation:none}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 @media (forced-colors:active){

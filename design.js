@@ -16,7 +16,7 @@
   function applyTheme(t) {
     if (t) root.dataset.theme = t; else delete root.dataset.theme;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", themeNow() === "dark" ? "#0B1210" : "#12261F");
+    if (meta) meta.setAttribute("content", themeNow() === "dark" ? "#0F060C" : "#24121F");
     paint();
   }
   applyTheme(get(KEY_T));
@@ -56,6 +56,7 @@
       const lbl = isAr() ? (dark ? "الوضع الفاتح" : "الوضع الداكن") : (dark ? "Switch to light theme" : "Switch to dark theme");
       tb.setAttribute("aria-label", lbl); tb.title = lbl;
     }
+    const gs = document.getElementById("gsBtn"); if (gs) gs.dataset.label = isAr() ? "بحث" : "Search";
     const db = document.getElementById("digitsBtn");
     if (db) {
       db.hidden = !isAr();
@@ -67,7 +68,7 @@
     }
   }
   function mount() {
-    const top = document.querySelector(".top");
+    const top = document.querySelector(".tools");
     if (top && !document.getElementById("themeBtn")) {
       const anchor = top.querySelector(".langsw") || top.querySelector(".bell");
       const d = document.createElement("button"); d.type = "button"; d.id = "digitsBtn"; d.className = "tbtn digits no-digits";
