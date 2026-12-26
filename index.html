@@ -465,8 +465,8 @@ body.ess .main{padding-bottom:40px}
 .mapbox{border-radius:12px;overflow:hidden;border:1px solid var(--line);height:220px;background:var(--surface-2)}
 .mapbox iframe{width:100%;height:100%;border:0;display:block}
 </style>
-<link rel="stylesheet" href="design.css?v=20261223i">
-<link rel="stylesheet" href="theme.css?v=20261223i">
+<link rel="stylesheet" href="design.css?v=20261223j">
+<link rel="stylesheet" href="theme.css?v=20261223j">
 
 <div class="shell">
   <aside class="rail">
@@ -501,21 +501,23 @@ body.ess .main{padding-bottom:40px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
-<script src="config.js?v=20261223i"></script>
-<script src="engine.js?v=20261223i"></script>
-<script src="io.js?v=20261223i"></script>
-<script src="lease.js?v=20261223i"></script>
-<script src="rental.js?v=20261223i"></script>
-<script src="hr.js?v=20261223i"></script>
-<script src="attendance.js?v=20261223i"></script>
-<script src="attendance_ui.js?v=20261223i"></script>
-<script src="tablekit.js?v=20261223i"></script>
-<script src="modules.js?v=20261223i"></script>
-<script src="ocr.js?v=20261223i"></script>
-<script src="i18n_ar.js?v=20261223i"></script>
-<script src="i18n_att_ar.js?v=20261223i"></script>
-<script src="i18n_ar2.js?v=20261223i"></script>
-<script src="i18n_mod_ar.js?v=20261223i"></script>
+<script src="config.js?v=20261223j"></script>
+<script src="engine.js?v=20261223j"></script>
+<script src="io.js?v=20261223j"></script>
+<script src="lease.js?v=20261223j"></script>
+<script src="rental.js?v=20261223j"></script>
+<script src="hr.js?v=20261223j"></script>
+<script src="attendance.js?v=20261223j"></script>
+<script src="attendance_ui.js?v=20261223j"></script>
+<script src="tablekit.js?v=20261223j"></script>
+<script src="modules.js?v=20261223j"></script>
+<script src="staff.js?v=20261223j"></script>
+<script src="ocr.js?v=20261223j"></script>
+<script src="i18n_ar.js?v=20261223j"></script>
+<script src="i18n_att_ar.js?v=20261223j"></script>
+<script src="i18n_ar2.js?v=20261223j"></script>
+<script src="i18n_mod_ar.js?v=20261223j"></script>
+<script src="i18n_staff_ar.js?v=20261223j"></script>
 <script>
 /* Language layer: translates rendered text nodes + attributes when Arabic is on; flips the page to RTL. */
 (function(){
@@ -700,7 +702,7 @@ function showSignIn(msg,mode){
   <div class="lg-sadu" aria-hidden="true"></div>
   <section class="lg-form"><div class="lg-top"><div class="langsw" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="${I18N.lang!=="ar"}">EN</button><button type="button" data-lang="ar" aria-pressed="${I18N.lang==="ar"}">عربي</button></div></div>
     <form class="lg-card" id="lgForm" novalidate></form>
-    <div class="lg-foot">Need access? Ask your HR administrator to add your work email.</div></section>`;
+    <div class="lg-foot">Need access? Ask your HR administrator.</div></section>`;
   document.body.appendChild(box);
   loginClock(); const tick=setInterval(()=>{ if(!loginClock()) clearInterval(tick); },1000);
   const F=$("#lgForm"); let busy=false;
@@ -715,7 +717,12 @@ function showSignIn(msg,mode){
       <div class="lg-row"><span></span><button type="button" class="linkish" data-lgv="reset">Forgot password?</button></div>
       <button class="btn pri lg-submit" id="lg_go" data-label="Sign in" type="submit">Sign in</button>
       <div class="lg-or">or</div><button type="button" class="btn lg-alt" id="lg_link">Email me a sign-in link</button>
+      <button type="button" class="btn lg-alt" data-lgv="code">I have a staff code</button>
       <div class="lg-foot">First time here? <button type="button" class="linkish" data-lgv="setup"><b>Set your password</b></button></div>`,
+    code:()=>`<h1>Open your staff app</h1><p class="lead">Type the code HR gave you. No email or password is needed.</p><div id="lg_m" hidden></div>${S.joinWas?`<p class="lg-warn">This device is signed in as ${h(S.joinWas)}. Using a code signs that account out here.</p>`:""}
+      <div class="lg-codein">${field("lg_c","Staff code","text","one-time-code",`maxlength="14" autocapitalize="characters" spellcheck="false" required value="${h(window.Staff.logic.showCode(S.joinCode||""))}"`)}</div>
+      <button class="btn pri lg-submit" id="lg_go" data-label="Open my app" type="submit">Open my app</button>
+      <div class="lg-foot"><button type="button" class="linkish" data-lgv="signin">Office staff: sign in with email</button></div>`,
     setup:()=>`<h1>Set your password</h1><p class="lead">Your administrator added your email. Choose a password of at least 10 characters, then confirm it from the email we send.</p><div id="lg_m" hidden></div>
       ${field("lg_e","Work email","email","username",'inputmode="email" required')}
       ${field("lg_p","New password","password","new-password","required minlength=10")}
@@ -746,6 +753,8 @@ function showSignIn(msg,mode){
         working(true,"Signing in…"); const {error}=await sb.auth.signInWithPassword({email:email(),password:pw});
         if(error){ working(false); say(/invalid/i.test(error.message)?"Email or password is wrong. Try again or reset your password.":/confirm/i.test(error.message)?"Confirm your email first: open the link we sent you.":error.message); $("#lg_p").select(); return; }
         working(true,"Opening…"); location.reload(); }
+      else if(cur==="code"){ const c=window.Staff.logic.normCode($("#lg_c").value); if(c.length!==10){ say("Type the 10 characters of your code."); $("#lg_c").focus(); return; }
+        working(true,"Opening…"); try{ await ST.redeem(SUPA_CFG,sb,c); }catch(x){ working(false); say(x.message); return; } location.reload(); }
       else if(cur==="setup"){ if(!okEmail()) return; if(pw.length<10){ say("Use a password of at least 10 characters."); return; }
         working(true,"Creating…"); const {error}=await sb.auth.signUp({email:email(),password:pw,options:{emailRedirectTo:location.href.split("#")[0]}}); working(false);
         say(error?error.message:"Check your inbox to confirm your email, then sign in.",error?"err":"ok"); }
@@ -779,6 +788,8 @@ async function connect(){
     let session=null; try{ ({data:{session}}=await sb.auth.getSession()); }catch(e){}
     const stop=(t)=>{ conn.textContent=t; conn.className="conn bad"; S.noDb=true; S.signedOut=true; COLS.forEach(c=>S.loaded[c]=true); render(); };
     if(recovery&&session){ stop("Set a new password"); showSignIn(null,"newpass"); return; }
+    const joinCode=ST?window.Staff.logic.hashCode(location.hash):"";
+    if(joinCode){ history.replaceState(null,"",location.pathname+location.search); S.joinCode=joinCode; S.joinWas=session&&!/@staff\./.test(session.user.email||"")?session.user.email:""; stop("Signed out"); showSignIn(null,"code"); return; }
     if(!session){ stop("Signed out"); showSignIn(); return; }
     uid=(session.user.email||"").toLowerCase();
     try{ const {data:r}=await sb.rpc("app_role"); appRole=r||null; }catch(e){ appRole=null; }
@@ -787,7 +798,7 @@ async function connect(){
     if(appRole==="employee"){
       S.essOnly=true; S.ui.view="me"; COLS.forEach(c=>S.loaded[c]=true);
       conn.textContent="Live · employee"; conn.className="conn ok";
-      db=makeSupaDb(sb); if(AU) await AU.startEss(); render(); return;
+      db=makeSupaDb(sb); if(ST) ST.start(); if(AU) await AU.startEss(); render(); return;
     }
     if(appRole==="kiosk"){
       S.essOnly=true; S.kiosk=true; S.ui.view="kiosk"; COLS.forEach(c=>S.loaded[c]=true);
@@ -873,6 +884,7 @@ const VIEWS=[
   {id:"org",en:"Organization",ar:"الهيكل التنظيمي"},
   {grp:"People operations"},
   {id:"people",en:"People operations",ar:"عمليات الموظفين"},
+  {id:"staffapp",en:"Staff app",ar:"تطبيق الموظفين"},
   {id:"journeys",en:"Joining and leaving",ar:"الالتحاق والمغادرة"},
   {id:"recruit",en:"Recruitment",ar:"التوظيف"},
   {id:"custody",en:"Custody",ar:"العهد"},
@@ -961,9 +973,10 @@ function render(){
   const v=VIEWS.find(x=>x.id===S.ui.view)||VIEWS[1];
   $("#viewTitle").textContent=window.I18N&&I18N.lang==="ar"?v.ar:v.en;
   document.body.classList.toggle("ess",!!S.essOnly);
-  if(S.essOnly) S.ui.view=S.kiosk?"kiosk":"me";
+  if(S.essOnly){ if(S.kiosk) S.ui.view="kiosk"; else if(!ST||!ST.ids.includes(S.ui.view)) S.ui.view="me"; if(!S.kiosk&&ST){ const tt=ST.title(S.ui.view); $("#viewTitle").textContent=window.I18N?I18N.tr(tt):tt; } }
+  if(ST) ST.tabs();
   const db0=$("#demoBar"); if(db0) db0.innerHTML=S.demo?`<div class="demo-bar"><b>Preview with sample data.</b><span>Nothing you change here is saved. Open the app without <code>?demo</code> to use your live records.</span></div>`:"";
-  const fn={...(AU?AU.views:{}),...(MD?MD.views:{}),dashboard:vDashboard,alerts:vAlerts,employees:vEmployees,renewals:vRenewals,visas:vVisas,contracts:vContracts,leases:vLeases,hr:vHR,leave:vLeave,payroll:vPayroll,eosb:vEOSB,loans:vLoans,org:vOrg,amort:vAmort,journal:vJournal,settings:vSettings,guide:vGuide}[S.ui.view]||vDashboard;
+  const fn={...(AU?AU.views:{}),...(MD?MD.views:{}),...(ST?ST.views:{}),dashboard:vDashboard,alerts:vAlerts,employees:vEmployees,renewals:vRenewals,visas:vVisas,contracts:vContracts,leases:vLeases,hr:vHR,leave:vLeave,payroll:vPayroll,eosb:vEOSB,loans:vLoans,org:vOrg,amort:vAmort,journal:vJournal,settings:vSettings,guide:vGuide}[S.ui.view]||vDashboard;
   const loaded=COLS.every(c=>S.loaded[c]);
   const vw=$("#view"); vw.classList.toggle("enter",!!S.ui.animate&&loaded);
   $("#bellBtn").classList.toggle("urgent",urgent>0&&!S.ui.rang&&loaded); if(urgent&&loaded) S.ui.rang=true;
@@ -2341,7 +2354,7 @@ document.addEventListener("click",async ev=>{
     return; }
   switch(d.act){
     case "more": return openMore();
-    case "userMenu": return openModal("Your account",`<div class="who"><span class="av">${h((uid||"U")[0].toUpperCase())}</span><div><b>${h(uid||"")}</b><span class="sub">Role: ${h(appRole||"—")}${S.demo?" · preview":""}</span></div></div>`,[sb?{label:"Sign out",cls:"danger",fn:signOut}:null,{label:"Close",fn:closeModal}].filter(Boolean));
+    case "userMenu": const meN=S.essOnly&&!S.kiosk&&S.me&&S.me.emp?(window.I18N&&I18N.lang==="ar"?S.me.emp.nameAr||S.me.emp.nameEn:S.me.emp.nameEn||S.me.emp.nameAr)||S.me.empNo:uid||""; return openModal("Your account",`<div class="who"><span class="av">${h((meN||"U")[0].toUpperCase())}</span><div><b class="no-tr">${h(meN)}</b><span class="sub">Role: ${h(appRole||"—")}${S.demo?" · preview":""}</span></div></div>`,[sb?{label:"Sign out",cls:"danger",fn:signOut}:null,{label:"Close",fn:closeModal}].filter(Boolean));
     case "addLeave": return openLeave();
     case "addLoan": return openLoan(null);
     case "hrImport": return openHrImport();
@@ -2394,7 +2407,7 @@ document.addEventListener("mousemove",ev=>{ if(tipEl.hidden) return; const w=tip
 document.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&$("#ov")) closeModal(); });
 
 const MQ={VIEWS,S,$,h,money,money0,fd,hj,today,toast,openModal,closeModal,confirmBox,put,del,withNumberLock,nextId,settings,hrCfg,loanBalance,openExit,costCentres,activeStaff,empBy,empName,svgI,go,saveFile,
-  render:()=>scheduleRender(),renderNow:()=>render(),E,IO,HRX,COLS,
+  get AU(){return AU;},render:()=>scheduleRender(),renderNow:()=>render(),E,IO,HRX,COLS,
   get db(){return db;},get sb(){return sb;},get uid(){return uid;},get role(){return appRole;},get readOnly(){return readOnly;}};
 /* a tab left open picks up new versions by itself; it waits while a form is open */
 (function(){
@@ -2410,7 +2423,8 @@ const MQ={VIEWS,S,$,h,money,money0,fd,hj,today,toast,openModal,closeModal,confir
 const TK=window.TableKit?window.TableKit(MQ):null;
 const AU=window.AttendanceUI?window.AttendanceUI(MQ):null;
 const MD=window.Modules?window.Modules(MQ):null;
+const ST=window.Staff?window.Staff(MQ):null;
 window.__rerender=render; if(window.I18N) I18N.start(); render(); connect();
 })();
 </script>
-<script src="design.js?v=20261223i"></script>
+<script src="design.js?v=20261223j"></script>

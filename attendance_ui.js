@@ -78,7 +78,7 @@ window.AttendanceUI = function (MQ) {
   function openNewRequest() {
     const e = meEmp(); if (!e) return;
     const fields = t => RQ[t].f.map(k => `<div class="field"><label for="nq_${k}">${h(RF[k][0])}</label><input id="nq_${k}" type="${RF[k][1]}" ${RF[k][1] === "number" ? 'min="0" step="any"' : ""}></div>`).join("");
-    openModal("New request · طلب جديد", `<div class="fgrid"><div class="field" style="grid-column:1/-1"><label for="nq_t">What do you need?</label><select id="nq_t">${Object.keys(RQ).map(k => `<option value="${k}">${h(RQ[k].l)}</option>`).join("")}</select></div></div>
+    openModal("New request · طلب جديد", `<div class="fgrid"><div class="field" style="grid-column:1/-1"><label for="nq_t">What do you need?</label><select id="nq_t">${Object.keys(RQ).filter(k => !(S.essOnly && k === "expense")).map(k => `<option value="${k}">${h(RQ[k].l)}</option>`).join("")}</select></div></div>
       <div class="fgrid" id="nq_f" style="margin-top:10px">${fields("salary_certificate")}</div><div class="fgrid" style="margin-top:10px"><div class="field" style="grid-column:1/-1"><label for="nq_n">Details</label><input id="nq_n" maxlength="1000"></div></div>`,
       [{ label: "Cancel", fn: closeModal }, { label: "Send to HR", cls: "pri", fn: async () => {
         const type = $("#nq_t").value, details = {}; RQ[type].f.forEach(k => { const v = $("#nq_" + k).value.trim(); if (v) details[k] = RF[k][1] === "number" ? +v : v; });
@@ -687,7 +687,7 @@ window.AttendanceUI = function (MQ) {
   }
   function vMe() {
     const e = meEmp();
-    if (!e) return `<div class="me"><div class="me-card"><div class="empty"><b>This sign-in is not linked to an employee</b>Ask HR to link your email to your employee number. ${S.demo ? "" : "Admins do this in Supabase → app_users → emp_no."}</div></div></div>`;
+    if (!e) return `<div class="me"><div class="me-card"><div class="empty"><b>This sign-in is not linked to an employee</b>Ask HR to link your email to your employee number.</div><button class="btn" data-act="userMenu">Account · sign out</button></div></div>`;
     if (!U.meLocated) { U.meLocated = true; setTimeout(() => locate(), 50); }
     const t = todayL(), c = cfg(); const mine = S.att.punches.filter(p => p.empNo === e.empNo);
     const r = A.day(e, t, mine, ctx()); const todayP = r.punches; const next = A.nextAction(todayP); const pos = S.att.pos;
@@ -708,7 +708,7 @@ window.AttendanceUI = function (MQ) {
     const cal = ["S", "M", "T", "W", "T", "F", "S"].map(d => `<div class="hd">${d}</div>`).join("") + Array(first).fill("<div></div>").join("") + days.map(x => `<div class="${x.code ? (x.status === "HALF_DAY" ? "c-half" : "c-" + x.code) : ""} ${x.date === t ? "td" : ""}" title="${h(x.status)}">${+x.date.slice(8)}</div>`).join("");
     const kindL = { in: "Checked in", out: "Checked out", break_start: "Break", break_end: "Back from break" };
     return `<div class="me">
-      <div class="me-hello">${av(e)}<div><h2>${h(greet())}, ${h(nm(e).split(" ")[0])}</h2><div class="sub">${h([e.jobTitle, br ? br.name : null].filter(Boolean).join(" · "))}</div></div></div>
+      <div class="me-hello">${av(e)}<div><h2>${h(T(greet()))}${window.I18N && I18N.lang === "ar" ? "،" : ","} <span class="no-tr">${h(((window.I18N && I18N.lang === "ar" && e.nameAr) || nm(e)).split(" ")[0])}</span></h2><div class="sub">${h([e.jobTitle, br ? br.name : null].filter(Boolean).join(" · "))}</div></div></div>
       <div class="me-card me-clock"><div class="t" id="meClock">${h(tLocal(nowISO()))}</div><div class="d">${new Date().toLocaleDateString(LOC(), { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Riyadh" })} · <bdi dir="rtl" class="ar">${h(MQ.hj(t))} هـ</bdi></div>
         <div class="me-shift">${sh.workday ? `<span class="pill p-grey">Shift ${fmtM(sh.start)}–${fmtM(sh.end)}${sh.ramadan ? " · Ramadan" : ""}</span>` : `<span class="pill p-grey">${r.holiday ? h(r.holiday.name) : "Day off today"}</span>`}${sh.workday && !r.holiday ? statusPill(r) : ""}${r.workedMin ? `<span class="pill p-blue" id="meWorked">Worked ${durS(r.workedMin)}</span>` : ""}</div></div>
       ${S.att.device === "pending" || S.att.device === "revoked" ? `<div class="me-card"><b>${S.att.device === "revoked" ? "This phone was removed from your account" : "HR has not approved this phone yet"}</b><div class="sub">${S.att.device === "revoked" ? "Ask HR." : c.deviceLock ? "You can check in once HR approves it." : "You can still check in. HR will review it."}</div></div>` : ""}
@@ -720,8 +720,7 @@ window.AttendanceUI = function (MQ) {
       <div class="me-card"><h2 style="font-size:15px;margin-bottom:10px">${new Date().toLocaleDateString(LOC(), { month: "long", timeZone: "Asia/Riyadh" })} so far</h2>
         <div class="me-stats"><div><b>${mt.present || 0}</b><span>Days present</span></div><div><b>${mt.late || 0}</b><span>Late</span></div><div><b>${mt.absent || 0}</b><span>Absent</span></div><div><b>${+((mt.otMin || 0) / 60).toFixed(1)}</b><span>Overtime h</span></div></div><div class="me-cal">${cal}</div></div>
       ${myReq.length ? `<div class="me-card"><h2 style="font-size:15px;margin-bottom:8px">My correction requests</h2>${myReq.map(q => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${fd(q.day)} · ${h(kindL[q.kind] || q.kind)} ${h(q.time)}</span><span class="spacer"></span><span class="pill ${q.status === "approved" ? "p-green" : q.status === "rejected" ? "p-red" : "p-amber"}">${h(q.status[0].toUpperCase() + q.status.slice(1))}</span></div>`).join("")}</div>` : ""}
-      ${isSupa() ? myRequests(e) : ""}
-      ${S.essOnly ? `<div class="row" style="justify-content:center"><button class="btn" data-act="userMenu">Account · sign out</button></div>` : ""}</div>`;
+      ${isSupa() && !S.essOnly ? myRequests(e) : ""}</div>`;
   }
   function vKiosk() {
     const k = U.k || (U.k = {}), busy = S.att.busy, t = todayL();
@@ -853,5 +852,5 @@ window.AttendanceUI = function (MQ) {
   setInterval(() => { const el = document.getElementById("meClock"); if (el) el.textContent = tLocal(nowISO()); }, 1000);
 
   return { views: { att: vAtt, attmap: vMap, attsheet: vSheet, attreview: vReview, attsetup: vSetup, me: vMe, kiosk: vKiosk, requests: vRequests },
-    start, startEss, startKiosk, rqBadge, act, onChange, onInput, badge, dashStrip, after: mountMaps };
+    start, startEss, startKiosk, myRequests, rqBadge, act, onChange, onInput, badge, dashStrip, after: mountMaps };
 };

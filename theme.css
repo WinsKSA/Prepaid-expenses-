@@ -209,3 +209,27 @@ body.ess .rail::after{content:"";flex:1}body.ess .tools{order:2}
 /* seven work areas: the bar gives up the company name and user name before the areas run out of room */
 @media (max-width:1500px) and (min-width:761px){.brand>div,.userchip .only-desk{display:none}.ws button{padding:0 11px}.ws button[aria-current="true"]::after{inset-inline:11px}}
 @media (max-width:1180px) and (min-width:761px){.rail{flex-wrap:wrap;gap:0 14px}.ws{order:3;flex:1 0 100%;border-top:1px solid var(--ink-800);overflow-x:auto}.ws button{min-height:46px;font-size:14px}.brand{flex:1;justify-content:flex-start}.brand>div{display:block}}
+
+/* ---------- staff phone app ---------- */
+#stTabs{position:fixed;inset-inline:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--line);padding:6px max(8px,calc(50vw - 280px)) calc(6px + env(safe-area-inset-bottom,0px))}
+#stTabs button{position:relative;min-height:54px;border:0;background:none;color:var(--muted);font:500 11px/1.3 var(--f-sans,inherit);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;border-radius:var(--r-md)}
+#stTabs svg{width:24px;height:24px}#stTabs button[aria-current]{color:var(--fg);font-weight:600}
+#stTabs button[aria-current]::before{content:"";position:absolute;top:-7px;width:32px;height:3px;background:var(--barhi);border-radius:0 0 3px 3px}
+#stTabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#stTabs i{position:absolute;top:4px;inset-inline-start:calc(50% + 6px);min-width:17px;height:17px;border-radius:9px;background:var(--red);color:#fff;font:600 10px/17px var(--f-sans,sans-serif);text-align:center}
+:root[data-theme="dark"] #stTabs i{color:#24121F}
+body.ess .main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}body.ess #userChip{display:none}
+.me-card h2{font-size:15px;margin:0 0 6px}
+.st-big{font:300 52px/1.15 var(--f-display);font-variant-numeric:tabular-nums;letter-spacing:-.02em}.st-big small{font-size:15px;font-weight:400;letter-spacing:0;color:var(--muted);margin-inline-start:8px}
+.st-go{width:100%;min-height:52px;margin-top:16px;font-size:16px;justify-content:center}
+.st-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.st-row:last-child{border-bottom:0;padding-bottom:0}.st-row>span:first-child{min-width:0;overflow-wrap:anywhere}.st-row .sub{display:block}
+.st-row .btn,.st-pick{min-height:40px}.st-end{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px 8px;flex-shrink:0;max-width:55%}
+.st-line{display:flex;justify-content:space-between;gap:12px;padding:8px 0}.st-line.tot{border-top:1px solid var(--line-strong);font-weight:600}
+.st-pick{display:flex;width:100%;justify-content:space-between;align-items:center;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;padding:8px 0;cursor:pointer}.st-pick:last-child{border-bottom:0}.st-pick[aria-pressed="true"]{color:var(--accent);font-weight:600}
+.st-warn{border-color:var(--barhi)}
+.st-photo{display:block;border:1.5px dashed var(--line-input);border-radius:var(--r-lg);padding:20px 16px;text-align:center;cursor:pointer;overflow-wrap:anywhere}.st-photo .sub{display:block}.st-photo input{position:absolute;opacity:0;width:1px;height:1px}.st-photo:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.st-codes{max-height:50vh;overflow:auto;border-top:1px solid var(--line)}.st-codes>div{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.st-codes>div>span{flex:1;min-width:120px}.st-codes .sub{display:block}.st-codes code{font:600 17px/1 var(--f-mono,Consolas,monospace);letter-spacing:.05em}
+.st-code{font:600 34px/1.5 var(--f-mono,Consolas,monospace);letter-spacing:.06em;text-align:center;background:var(--accent-soft);border-radius:var(--r-lg);padding:12px;margin:14px 0}
+.lg-codein input{font:600 24px/1 var(--f-mono,Consolas,monospace)!important;letter-spacing:.1em;text-align:center;direction:ltr;text-transform:uppercase}
+.lg-warn{margin:0 0 14px;color:var(--amber)}
+@media print{#stTabs{display:none}}
